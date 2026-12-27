@@ -22,4 +22,9 @@
 
 ## 本專案特有需求
 
-由接手 AI 依需求填入。
+- **分類與地區**：**(A) 類硬法規地區限定 App**，ISO 3166-1 alpha-2 `data-region="MY"`（僅適用馬來西亞 Stamp Act 1949 MOT 印花稅與 RPGT Act 1976 / CKHT 房地產盈利稅）。
+- **語系階段策略**：`v001 · Beta` 期依 `languages.md` 採馬來文＋英文雙語（`APP_LANGS = ['ms', 'en']`，首選非此二者時回退 `en`）；`#language` 收進「？」頂端（R127），`tools/directory-names.json` 已齊備 18 語在地短名。摘除 `Beta` 轉正式版前必補齊全 18 語 UI。
+- **核心計算與法規守則（R130 / R132）**：
+  - `calc.js` 導出標準 `LAW_META`（`region: 'MY'`, `taxYear: '2025-2026'`, `reviewDue: '2027-01-01'`）；系統日期逾 `reviewDue` 時自動於畫面顯示低調黃條 `#lawReviewWarn`，同時保持開放試算。
+  - 所有金額採整數 sen（`1 RM = 100 sen`）運算確保零尾差；RPGT 持有期以 `Date.UTC()` 計算避免 DST 誤差。
+  - R105 採 `@media screen { [hidden] { display: none !important; } }` 確保任意分頁皆可直印 A4 表單（R161）。

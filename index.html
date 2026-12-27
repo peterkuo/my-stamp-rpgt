@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="MY">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="my-stamp-rpgt — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Calculate Malaysia MOT property stamp duty (1%–4%, first-time buyer ≤RM500k exemption, 8% foreign residential rate) and RPGT/CKHT (30%/20%/15%/0%) offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="my-stamp-rpgt">
-  <meta property="og:description" content="my-stamp-rpgt — a simple offline counter for phones, tablets and desktops.">
-  <title>my-stamp-rpgt</title>
+  <meta property="og:title" content="MY Stamp Duty &amp; RPGT">
+  <meta property="og:description" content="Malaysia property MOT stamp duty &amp; RPGT (CKHT) offline tax calculator for Citizens, PRs, Companies &amp; Foreigners.">
+  <title>MY Stamp Duty &amp; RPGT</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,28 +26,280 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">my-stamp-rpgt</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">MY Stamp Duty &amp; RPGT</strong>
+          <span class="region-badge" data-text="regionBadge">Malaysia Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawReviewWarn" class="law-warn" role="status" hidden>
+      <svg class="warn-ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3L2 20h20L12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <line x1="12" y1="9.5" x2="12" y2="14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="12" cy="17" r="1" fill="currentColor"/>
+      </svg>
+      <span id="lawReviewWarnText"></span>
+    </div>
+
+    <div id="mobileLiveBar" class="mobile-live-bar" aria-live="polite">
+      <div class="mobile-live-meta">
+        <span id="mobileTaxLabel" class="mobile-live-label" data-text="mobileTaxLabel">Estimated tax</span>
+        <span id="mobileStatusPill" class="mobile-live-pill"></span>
+      </div>
+      <strong id="mobileHeroOutput" class="mobile-live-amount num" dir="ltr">RM 0.00</strong>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Workspace sections">
+      <button id="tabInputs" type="button" role="tab" aria-selected="true" aria-controls="panelInputs" data-text="tabInputs">Inputs</button>
+      <button id="tabResults" type="button" role="tab" aria-selected="false" aria-controls="panelResults" data-text="tabResults">Breakdown &amp; Print</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelInputs" class="panel left-col is-active" aria-labelledby="tabInputs">
+        <div class="card inputs-card">
+          <div class="mode-tabs" role="group" aria-label="Tax calculation mode">
+            <button id="modeStamp" type="button" class="mode-tab" data-mode="stamp" aria-pressed="true" data-text="modeStamp">Buy · MOT Stamp Duty</button>
+            <button id="modeRpgt" type="button" class="mode-tab" data-mode="rpgt" aria-pressed="false" data-text="modeRpgt">Sell · RPGT (CKHT)</button>
+          </div>
+
+          <div class="preset-block">
+            <span class="label" data-text="presetLabel">Quick scenarios</span>
+            <div id="stampPresets" class="preset-row" role="group" aria-label="Stamp duty scenarios">
+              <button type="button" class="preset-btn" data-preset-stamp="first_home" data-text="preset1stHome">1st Home RM450k</button>
+              <button type="button" class="preset-btn" data-preset-stamp="upgrade" data-text="presetUpgrade">Citizen RM650k</button>
+              <button type="button" class="preset-btn" data-preset-stamp="foreigner" data-text="presetForeign">Foreigner RM1.2M</button>
+            </div>
+            <div id="rpgtPresets" class="preset-row" role="group" aria-label="RPGT scenarios" hidden>
+              <button type="button" class="preset-btn" data-preset-rpgt="y2" data-text="presetRpgtY2">Year 2 Flip</button>
+              <button type="button" class="preset-btn" data-preset-rpgt="y4" data-text="presetRpgtY4">Year 4 Sale</button>
+              <button type="button" class="preset-btn" data-preset-rpgt="y6" data-text="presetRpgtY6">Year 6+ Citizen</button>
+            </div>
+          </div>
+
+          <div id="stampFields" class="fields-stack">
+            <div class="field">
+              <label for="propPrice" class="label" data-text="propPriceLabel">Property price / SPA value (RM)</label>
+              <div class="money-wrap">
+                <span class="currency-prefix" dir="ltr">RM</span>
+                <input id="propPrice" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="1000" value="650000" dir="ltr">
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="label" data-text="buyerTypeLabel">Buyer residency</span>
+              <div class="seg-row three" role="group">
+                <button id="buyerCitizen" type="button" class="seg-btn" data-buyer="citizen" aria-pressed="true" data-text="buyerCitizen">Malaysian Citizen</button>
+                <button id="buyerPr" type="button" class="seg-btn" data-buyer="pr" aria-pressed="false" data-text="buyerPr">Permanent Resident (PR)</button>
+                <button id="buyerForeigner" type="button" class="seg-btn" data-buyer="foreigner" aria-pressed="false" data-text="buyerForeigner">Foreigner / Foreign Co.</button>
+              </div>
+            </div>
+
+            <div id="regimeRow" class="field" hidden>
+              <span class="label" data-text="regimeLabel">SPA execution period (Foreign residential)</span>
+              <div class="seg-row two" role="group">
+                <button id="regime2026" type="button" class="seg-btn" data-regime="2026" aria-pressed="true" data-text="regime2026">2026+ (8% foreign flat)</button>
+                <button id="regime2025" type="button" class="seg-btn" data-regime="2025" aria-pressed="false" data-text="regime2025">2025 (4% foreign flat)</button>
+              </div>
+            </div>
+
+            <div id="firstHomeWrap" class="field">
+              <label class="check-row" for="firstHomeToggle">
+                <input id="firstHomeToggle" type="checkbox">
+                <span data-text="firstHomeLabel">First-time residential homebuyer (100% exempt ≤ RM500k, SPA ≤ 2027)</span>
+              </label>
+              <p id="firstHomeHint" class="inline-warn" hidden data-text="firstHomeOverHint"></p>
+            </div>
+
+            <div class="field">
+              <label class="check-row" for="loanToggle">
+                <input id="loanToggle" type="checkbox" checked>
+                <span data-text="loanToggleLabel">Include housing loan stamp duty (0.5%)</span>
+              </label>
+              <div id="loanRow" class="loan-input-row">
+                <label for="loanAmount" class="sr-only" data-text="loanAmountLabel">Loan amount (RM)</label>
+                <div class="money-wrap">
+                  <span class="currency-prefix" dir="ltr">RM</span>
+                  <input id="loanAmount" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="1000" value="585000" dir="ltr">
+                </div>
+                <button id="loanLtv90" type="button" class="btn-chip" data-text="loanLtv90">90% LTV</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="rpgtFields" class="fields-stack" hidden>
+            <div class="grid-2">
+              <div class="field">
+                <label for="dispPrice" class="label" data-text="dispPriceLabel">Disposal / Selling price (RM)</label>
+                <div class="money-wrap">
+                  <span class="currency-prefix" dir="ltr">RM</span>
+                  <input id="dispPrice" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="1000" value="850000" dir="ltr">
+                </div>
+              </div>
+              <div class="field">
+                <label for="acqPrice" class="label" data-text="acqPriceLabel">Acquisition / Purchase price (RM)</label>
+                <div class="money-wrap">
+                  <span class="currency-prefix" dir="ltr">RM</span>
+                  <input id="acqPrice" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="1000" value="600000" dir="ltr">
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="expAmount" class="label" data-text="expAmountLabel">Allowable expenses (legal, stamp, renos) (RM)</label>
+              <div class="money-wrap">
+                <span class="currency-prefix" dir="ltr">RM</span>
+                <input id="expAmount" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="500" value="35000" dir="ltr">
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="label" data-text="sellerTypeLabel">Disposer category</span>
+              <div class="seg-row three" role="group">
+                <button id="sellerCitizenPr" type="button" class="seg-btn" data-seller="citizen_pr" aria-pressed="true" data-text="sellerCitizenPr">Citizen / PR</button>
+                <button id="sellerCompany" type="button" class="seg-btn" data-seller="company_my" aria-pressed="false" data-text="sellerCompany">MY Company</button>
+                <button id="sellerForeigner" type="button" class="seg-btn" data-seller="foreigner" aria-pressed="false" data-text="sellerForeigner">Foreigner / Foreign Co.</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <span class="label" data-text="holdModeLabel">Holding period</span>
+                <div class="mini-switch" role="group">
+                  <button id="holdModeTier" type="button" class="mini-btn" data-hold="tier" aria-pressed="true" data-text="holdModeTier">By year</button>
+                  <button id="holdModeDates" type="button" class="mini-btn" data-hold="dates" aria-pressed="false" data-text="holdModeDates">By SPA dates</button>
+                </div>
+              </div>
+
+              <div id="tierBtns" class="seg-row four" role="group">
+                <button type="button" class="seg-btn" data-tier="y1_3" aria-pressed="false" data-text="tierY1_3">Years 1–3</button>
+                <button type="button" class="seg-btn" data-tier="y4" aria-pressed="true" data-text="tierY4">4th Year</button>
+                <button type="button" class="seg-btn" data-tier="y5" aria-pressed="false" data-text="tierY5">5th Year</button>
+                <button type="button" class="seg-btn" data-tier="y6_plus" aria-pressed="false" data-text="tierY6_plus">6th Year+</button>
+              </div>
+
+              <div id="dateInputs" class="grid-2" hidden>
+                <div class="field">
+                  <label for="acqDate" class="sub-label" data-text="acqDateLabel">Acquisition SPA date</label>
+                  <input id="acqDate" type="date" size="1" value="2022-03-15" dir="ltr">
+                </div>
+                <div class="field">
+                  <label for="dispDate" class="sub-label" data-text="dispDateLabel">Disposal SPA date</label>
+                  <input id="dispDate" type="date" size="1" value="2026-06-20" dir="ltr">
+                </div>
+              </div>
+              <p id="dateSummary" class="inline-note" hidden></p>
+            </div>
+
+            <div id="lifetimeWrap" class="field">
+              <label class="check-row" for="lifetimeToggle">
+                <input id="lifetimeToggle" type="checkbox">
+                <span data-text="lifetimeLabel">Apply once-in-a-lifetime private residence exemption (Citizen / PR)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="inputs-footer">
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset defaults</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panelResults" class="panel right-col" aria-labelledby="tabResults">
+        <div class="print-doc-head">
+          <strong data-text="printDocTitle">MALAYSIA PROPERTY TAX ESTIMATE</strong>
+          <span data-text="printDocSub">Stamp Act 1949 (MOT) &amp; RPGT Act 1976 (CKHT) · Tax Year 2025–2026</span>
+        </div>
+
+        <div class="card hero-card" aria-live="polite">
+          <div class="hero-head">
+            <span id="heroLabel" class="label">Total Stamp Duty Payable</span>
+            <span id="statusPill" class="status-pill">Standard MOT Tiers</span>
+          </div>
+          <output id="heroOutput" class="hero-amount num" dir="ltr">RM 0.00</output>
+          <div id="heroSub" class="sub-metric num" dir="ltr"></div>
+
+          <div class="action-row">
+            <button id="shareBtn" type="button" class="btn-primary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+              <span data-text="shareBtn">Share</span>
+            </button>
+            <button id="copySummaryBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span data-text="copySummary">Copy</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9"/>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="8"/>
+              </svg>
+              <span data-text="printBtn">Print / A4</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card breakdown-card">
+          <h2 id="bdHeading" class="card-subtitle">MOT &amp; Loan Stamp Duty Breakdown</h2>
+          <table class="bd-table">
+            <thead>
+              <tr>
+                <th data-text="bdColItem">Component</th>
+                <th data-text="bdColBasis">Basis / Rate</th>
+                <th class="num" data-text="bdColAmount">Amount (RM)</th>
+              </tr>
+            </thead>
+            <tbody id="bdBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card compare-card">
+          <h2 id="compareHeading" class="card-subtitle">Same property by buyer residency</h2>
+          <div id="compareGrid" class="compare-grid"></div>
+        </div>
+
+        <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+
     <div class="lang-row">
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Malaysia 2025–2026 Legal Basis</h3>
+      <p data-text="rulesMotNote"></p>
+      <p data-text="rulesRpgtNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,15 +321,20 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=my-stamp-rpgt&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=my-stamp-rpgt&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>
