@@ -46,3 +46,11 @@
 - 首版 `v001 · Beta`，`history/index.json` 為空清單（`[]`），`tools/blocked-versions.json` 為空（`[]`）。
 - 預覽指令：`node tools/prepare-preview.mjs` → `node tools/preview.mjs`。
 - 待辦：由 **GH 發布員** 統一建倉 `my-stamp-rpgt`、推送 `main`、啟用 GitHub Pages，並投遞至 `directory-queue` / `webApps`（含 `data-region="MY"` 與 18 語簡介）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T12:50:00.033Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/my-stamp-rpgt（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/my-stamp-rpgt/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs my-stamp-rpgt --sync --queue` 投遞至 `webApps` 待合批收錄。
