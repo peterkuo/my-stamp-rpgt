@@ -4,8 +4,24 @@
 
 - **產品名稱**：MY Stamp Duty & RPGT（中文：馬來西亞買房印花稅與 RPGT）
 - **地區分類**：**(A) 類硬法規地區限定**，`data-region="MY"`（Malaysia — Stamp Act 1949 & RPGT Act 1976）
-- **目前版本**：`v001 · Beta`（僅完成乾淨本機 `git commit`，**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**）
+- **目前版本**：`v002 · Beta`（已完成 A 軌 `calculator-kit` 同位取代與 `MY-STAMP-RPGT-P2-001` 根治，待推播 `origin/main` 並透過 `publish-app.mjs my-stamp-rpgt --sync --queue` 同步）
 - **語系範圍**：`APP_LANGS = ['ms', 'en']`（馬來文＋英文雙語，其他首選語系回退 `en`；`#language` 收折於「？」頂端；摘除 `Beta` 轉正前須補齊 18 語 UI）
+
+## A 軌 `calculator-kit` 同位取代驗收（2027-01-01 · v002）
+
+- **架構換代**：保留既有 `my-stamp-rpgt` 身分、URL、Manifest 與 `my-stamp-rpgt.state.v1` / `my-stamp-rpgt.language` 儲存鍵；編譯產出單倉自給自足 `calc-kit.js`（Engine `1.1.0` / UI `1.2.0`）、`calc-descriptor.js`、`tools/calculator-kit/*`（含鎖檔）、`tools/oracles/index.json`（14 組獨立 Oracle）、`tools/batch-profile.json`、`tools/batch-probes.mjs`；`calc.js` 轉型薄適配器並保留全數相容匯出與 `LAW_META`（`reviewDue: '2027-01-01'` 原封未順延）。
+- **法規與規則集**：`ruleSets` 拆分為半開區間 `my-stamp-rpgt-2025`（`[2025-01-01, 2026-01-01)`，外國人住宅統一 `4%`）與 `my-stamp-rpgt-2026`（`[2026-01-01, 2027-01-01)`，Budget 2026 外國人住宅統一 `8%`），`2027-01-01` 拒絕靜默沿用舊表。
+- **Parity Matrix（零功能閹割）**：14 項既有功能全數 `preserved` / `improved` / `corrected`（含 MOT 1%–4%、首購 ≤RM500k、外國人 8% vs 4%、0.5% 貸款印花稅＋90% LTV、RPGT Sch.4/Sch.5、UTC 閏日持有期計算、終身自住免稅、身分／賣方對比格、`#s=` 分享、A4 列印、`ms`/`en` 雙語、SW 隔離與離線單檔）。
+- **Defect 根治**：
+  - **`MY-STAMP-RPGT-P2-001`**（`corrected`）：移除原 `app.js` 臨時捕獲修補，改由 `calculator-kit` `evaluateStrict` 全面攔截負值／空值／超小數／超上限／日期倒置；實測 `500001 → -1 → 500000` 時 `-1` 維持 `loanAmount=450001` 不覆寫為 `0`，`#heroOutput` 撤回為 `—`、`#bdBody` 歸零、動作鈕禁用、雙語警示出現，恢復後自動重算。
+  - **R202 列印 `[hidden]` 守衛**（`improved`）：`style.css` 移除 `@media screen` 包裹改為全域 `[hidden] { display: none !important; }`，消除 `stability-lint` 唯一警告；實測 print 媒體下隱藏欄位與錯誤訊息均為 `display: none`。
+  - **`.toast-undo` 熱區**（`improved`）：升至 `44×44px`。
+- **全套驗收證據**：
+  - **三方對拍（舊 `calc.js` × `calculator-kit` × 獨立 Oracle）**：`1,600 / 1,600` 完全一致、`14 / 14` Oracle 驗證通過、`4,800` 項守恆／變形不變量全綠、`0` 退步、`0` 未決差異；`10 / 10` 故意破壞突變測試全數攔截。
+  - **`node --test tools/verify.mjs`**：`26 / 26` 全綠（含 14 Oracle、鎖檔一致、1,000 組性質不變量、`state.v1` 保存與回退演練、R202）。
+  - **`verify-calc-app.mjs my-stamp-rpgt --require-law-spec --smoke`**：全綠（R0 `R0-VERIFIED`、R230 `6/6`、`stability-lint --strict` `0 error / 0 warn / 3 info`、`stability-smoke` `8/8 gates`）。
+  - **雙端無頭 Edge CDP 實測與截圖自評**：評審團 2.1 自評 **95 / 100（Pass，0 P0 / 0 P1）**；桌機 `1280×800` MOT/RPGT `shRatio=1.00–1.09`、`headerH=46px`；手機 `390×844` 輸入／結果分頁 `shRatio=1.00 / 1.21`、`headerH=46px`；舊版 `my-stamp-rpgt.state.v1` 重整無損讀回（`RM 21,600.00`）；`file://offline.html` 獨立載入正確（`RM 16,425.00`）；暫存截圖置於對話 scratch 目錄未污染本倉。
+  - **已處理**：`2026-12-29` 之 `v002` 未提交候選（臨時 `propPrice` 攔截補丁）已由本次 `calculator-kit` 正式換代取代並整合。
 
 ## 獨立評審團 2.1 與硬防線驗收（2026-12-27）
 
@@ -54,3 +70,4 @@
 - **正式網址**：https://peterkuo.github.io/my-stamp-rpgt/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs my-stamp-rpgt --sync --queue` 投遞至 `webApps` 待合批收錄。
+- **v002 升級**：2027-01-01 完成 A 軌 `calculator-kit` 同位取代與 `MY-STAMP-RPGT-P2-001` 根治，全綠通過後提交推送並投遞佇列同步。

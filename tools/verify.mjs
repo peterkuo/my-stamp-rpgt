@@ -511,3 +511,134 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('calculator-kit adapter: 14 independent Oracles, lockfile parity, and half-open ruleSets', () => {
+  const kit = createRequire(import.meta.url)('../calc-kit.js');
+  const desc = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  const lock = JSON.parse(read('tools/calculator-kit/calculator-kit.lock.json'));
+  assert.equal(calc.KIT_ENGINE_VERSION, kit.ENGINE_VERSION);
+  assert.equal(lock.schemaVersion, desc.schemaVersion);
+  assert.equal(lock.engineVersion, kit.ENGINE_VERSION);
+  assert.equal(desc.LAW_META.reviewDue, '2027-01-01');
+  assert.doesNotMatch(read('calc.js'), /webapp-kit|\bfetch\s*\(|localStorage|<\/script/i);
+
+  const engine = kit.createCalculatorEngine(desc);
+  assert.ok(oracleDoc.cases.length >= 14);
+  for (const oc of oracleDoc.cases) {
+    const res = engine.evaluate(oc.input, oc.evaluationDate ? { evaluationDate: oc.evaluationDate } : {});
+    assert.equal(res.actionsAllowed, true, `Oracle ${oc.id} rejected: ${res.reason}`);
+    for (const [k, want] of Object.entries(oc.expected)) {
+      const raw = res.snapshot.outputs[k];
+      const got = typeof raw === 'bigint' ? raw.toString() : raw;
+      assert.equal(got, want, `Oracle ${oc.id}.${k}`);
+    }
+  }
+  // Half-open [2026-01-01, 2027-01-01) must refuse unverified 2027-01-01 silently
+  const out2027 = engine.evaluate({ priceRm: '600000' }, { evaluationDate: '2027-01-01' });
+  assert.equal(out2027.actionsAllowed, false);
+  assert.equal(out2027.status, 'notApplicable');
+});
+
+test('strict validation rejects negative/invalid inputs and invalid date order (MY-STAMP-RPGT-P2-001)', () => {
+  const base = {
+    mode: 'stamp', priceRm: '500001', buyerType: 'citizen', regime: '2026',
+    firstHome: true, includeLoan: true, loanAmountRm: '450001',
+    disposalPriceRm: '850000', acquisitionPriceRm: '600000', expensesRm: '35000',
+    sellerType: 'citizen_pr', holdingMode: 'tier', acqDate: '2022-03-15', dispDate: '2026-06-20',
+    holdingTier: 'y4', lifetimeExemption: false
+  };
+  assert.equal(calc.evaluateStrict(base).ok, true);
+  assert.equal(calc.evaluateStrict(base).stamp.totalDutySen, 1_125_004);
+
+  for (const badPrice of ['-1', '−1', '', 'abc', '1.234', '100000001']) {
+    const res = calc.evaluateStrict({ ...base, priceRm: badPrice });
+    assert.equal(res.ok, false, `Must reject priceRm=${JSON.stringify(badPrice)}`);
+    assert.equal(res.fieldErrors.priceRm !== undefined, true);
+    assert.equal(res.stamp, null);
+  }
+  assert.equal(calc.evaluateStrict({ ...base, mode: 'rpgt', disposalPriceRm: '-10' }).ok, false);
+  assert.equal(calc.evaluateStrict({ ...base, mode: 'rpgt', holdingMode: 'dates', acqDate: '2025-06-01', dispDate: '2024-06-01' }).ok, false);
+  // Recovery returns valid exact figures
+  const recovered = calc.evaluateStrict({ ...base, priceRm: '500000', loanAmountRm: '450000' });
+  assert.equal(recovered.ok, true);
+  assert.equal(recovered.stamp.totalDutySen, 0);
+  assert.equal(recovered.stamp.exemptionSavedSen, 1_125_000);
+});
+
+test('1,000-case property and metamorphic invariants hold across calculator-kit adapter', () => {
+  let seed = 20270101;
+  const next = () => {
+    seed = (seed + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return (t ^ (t >>> 14)) >>> 0;
+  };
+  const buyers = ['citizen', 'pr', 'foreigner'];
+  const sellers = ['citizen_pr', 'company_my', 'foreigner'];
+  const tiers = ['y1_3', 'y4', 'y5', 'y6_plus'];
+  for (let i = 0; i < 1000; i++) {
+    const priceRm = ((next() % 500_000_000) / 100).toFixed(2);
+    const loanRm = ((next() % 500_000_000) / 100).toFixed(2);
+    const dispRm = ((next() % 500_000_000) / 100).toFixed(2);
+    const acqRm = ((next() % 500_000_000) / 100).toFixed(2);
+    const expRm = ((next() % 100_000_000) / 100).toFixed(2);
+    const res = calc.evaluateStrict({
+      mode: next() % 2 === 0 ? 'stamp' : 'rpgt',
+      priceRm,
+      buyerType: buyers[next() % 3],
+      regime: next() % 2 === 0 ? '2025' : '2026',
+      firstHome: next() % 2 === 0,
+      includeLoan: next() % 2 === 0,
+      loanAmountRm: loanRm,
+      disposalPriceRm: dispRm,
+      acquisitionPriceRm: acqRm,
+      expensesRm: expRm,
+      sellerType: sellers[next() % 3],
+      holdingMode: 'tier',
+      acqDate: '2022-03-15',
+      dispDate: '2026-06-20',
+      holdingTier: tiers[next() % 4],
+      lifetimeExemption: next() % 2 === 0
+    });
+    assert.equal(res.ok, true);
+    const { stamp, rpgt } = res;
+    assert.equal(stamp.motDutySen + stamp.loanDutySen, stamp.totalDutySen);
+    assert.equal(stamp.tiers.reduce((s, row) => s + row.dutySen, 0), stamp.standardMotSen);
+    const posGain = rpgt.grossGainSen > 0 ? rpgt.grossGainSen : 0;
+    assert.equal(rpgt.schedule4ExemptionSen + rpgt.afterSch4Sen, posGain);
+    assert.equal(rpgt.netProceedsSen + rpgt.expensesSen + rpgt.rpgtPayableSen, rpgt.disposalSen);
+    if (stamp.buyerType !== 'foreigner') {
+      assert.equal(stamp.comparison.citizenStandardSen, stamp.comparison.prSen);
+    }
+  }
+});
+
+test('my-stamp-rpgt.state.v1 strict state preservation and rollback drill', () => {
+  const legacyState = {
+    schemaVersion: 1, mode: 'stamp', priceRm: 750000, buyerType: 'citizen', regime: '2026',
+    firstHome: false, includeLoan: true, loanAmountRm: 675000,
+    disposalPriceRm: 900000, acquisitionPriceRm: 600000, expensesRm: 40000,
+    sellerType: 'citizen_pr', holdingMode: 'dates', acqDate: '2020-02-29', dispDate: '2023-03-01',
+    holdingTier: 'y4', lifetimeExemption: false
+  };
+  const step1 = calc.parseStrictState(legacyState);
+  assert.equal(step1.ok, true);
+  assert.deepEqual(step1.config, legacyState);
+  // Simulate edit -> rollback -> re-read round trip
+  const edited = { ...step1.config, mode: 'rpgt', sellerType: 'foreigner' };
+  const serialized = JSON.stringify(edited);
+  const reRead = calc.parseStrictState(JSON.parse(serialized));
+  assert.equal(reRead.ok, true);
+  assert.deepEqual(reRead.config, edited);
+  // Reject corrupt / negative / future schema without crashing
+  assert.equal(calc.parseStrictState({ ...legacyState, priceRm: -50 }).ok, false);
+  assert.equal(calc.parseStrictState({ ...legacyState, schemaVersion: 99 }).ok, false);
+  assert.equal(calc.parseStrictState(null).ok, false);
+});
+
+test('print [hidden] guard is unconditional (R202)', () => {
+  const css = read('style.css');
+  assert.doesNotMatch(css, /@media\s+screen\s*\{\s*\[hidden\]/);
+  assert.match(css, /^\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/m);
+});

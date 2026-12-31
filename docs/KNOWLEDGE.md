@@ -42,4 +42,6 @@
 
 ## 📥 第四層：近期討論收件區（待壓縮）
 
-（已於 2026-12-27 v001 Beta 出廠時整理完成）
+- `2027-01-01`｜A 軌 `calculator-kit` 同位取代完成（`v002`）｜`calc.js` 改為委託單倉 `calc-kit.js`（Engine `1.1.0` / UI `1.2.0`）與 `calc-descriptor.js` 之薄適配器；`ruleSets` 拆為 `my-stamp-rpgt-2025`（4%）與 `my-stamp-rpgt-2026`（8%），保留 `reviewDue: '2027-01-01'` 不順延；`MY-STAMP-RPGT-P2-001` 改由 `evaluateStrict` 撤回結果並保留原 `loanAmount`，移除臨時 DOM 捕獲補丁；`style.css` 改用全域 `[hidden] { display: none !important; }`（R202）消除 `stability-lint --strict` 警告。
+- `2027-01-01`｜踩坑：`lookup.exact` 回傳字串值｜`descriptor.json` 參數表中 `rpgtRates` 以字串儲存稅率（如 `"30"`），`r230Probes.boundaries` 斷言預期值須對齊字串 `"30"`／`"20"` 而非 JS number `30`／`20`，否則 `batch-regression` 會以 `deepStrictEqual` 報 `'30' !== 30`。
+- `2027-01-01`｜踩坑：PowerShell 雙引號內嵌 Node 腳本會展開 `$n`｜於 Windows PowerShell 執行含 `'$n.foo'` 之內聯 Node 腳本時須用單引號 here-string（`@' ... '@ | node --input-type=module`），避免 `$n` 被展開為空字串。

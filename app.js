@@ -30,10 +30,30 @@ const DEFAULT_STATE = Object.freeze({
 });
 
 let state = loadState();
+let rawFields = rawFieldsFromState(state);
+let lastEvalOk = true;
 let lastUndoSnapshot = null;
 let toastTimer = 0;
 let activeMobileTab = 'inputs';
 let loanAutoLinked = true;
+
+function rawFieldsFromState(cfg) {
+  return {
+    priceRm: String(cfg.priceRm),
+    loanAmountRm: String(cfg.loanAmountRm),
+    disposalPriceRm: String(cfg.disposalPriceRm),
+    acquisitionPriceRm: String(cfg.acquisitionPriceRm),
+    expensesRm: String(cfg.expensesRm),
+    acqDate: String(cfg.acqDate),
+    dispDate: String(cfg.dispDate)
+  };
+}
+
+function readInputRaw(inputEl) {
+  if (!inputEl) return '';
+  if (inputEl.validity && inputEl.validity.badInput) return 'invalid';
+  return inputEl.value;
+}
 
 function showToast(message, options = {}) {
   if (!toast || !toastText) return;
@@ -87,7 +107,8 @@ function decodeFragment(hashStr) {
     const raw = decodeURIComponent(hashStr.slice(3));
     const d = JSON.parse(raw);
     if (!d || typeof d !== 'object') return null;
-    return normalizeConfig({
+    const strict = parseStrictState({
+      schemaVersion: 1,
       mode: d.m,
       priceRm: d.p,
       buyerType: d.b,
@@ -105,6 +126,7 @@ function decodeFragment(hashStr) {
       holdingTier: d.ht,
       lifetimeExemption: Boolean(d.le)
     });
+    return strict.ok ? strict.config : null;
   } catch {
     return null;
   }
@@ -118,7 +140,8 @@ function loadState() {
     if (!raw) return normalizeConfig(DEFAULT_STATE);
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
+    const strict = parseStrictState(parsed);
+    return strict.ok ? strict.config : normalizeConfig(DEFAULT_STATE);
   } catch {
     return normalizeConfig(DEFAULT_STATE);
   }
@@ -175,6 +198,7 @@ function setMobileTab(tab) {
 }
 
 function syncInputsFromState() {
+  rawFields = rawFieldsFromState(state);
   el('propPrice').value = state.priceRm;
   el('loanAmount').value = state.loanAmountRm;
   el('firstHomeToggle').checked = state.firstHome;
@@ -185,6 +209,48 @@ function syncInputsFromState() {
   el('acqDate').value = state.acqDate;
   el('dispDate').value = state.dispDate;
   el('lifetimeToggle').checked = state.lifetimeExemption;
+}
+
+function candidateInputForActiveMode() {
+  const isRpgt = state.mode === 'rpgt';
+  return {
+    mode: state.mode,
+    priceRm: isRpgt ? String(state.priceRm) : rawFields.priceRm,
+    buyerType: state.buyerType,
+    regime: state.regime,
+    firstHome: state.firstHome,
+    includeLoan: state.includeLoan,
+    loanAmountRm: isRpgt ? String(state.loanAmountRm) : (state.includeLoan ? rawFields.loanAmountRm : String(state.loanAmountRm)),
+    disposalPriceRm: isRpgt ? rawFields.disposalPriceRm : String(state.disposalPriceRm),
+    acquisitionPriceRm: isRpgt ? rawFields.acquisitionPriceRm : String(state.acquisitionPriceRm),
+    expensesRm: isRpgt ? rawFields.expensesRm : String(state.expensesRm),
+    sellerType: state.sellerType,
+    holdingMode: state.holdingMode,
+    acqDate: isRpgt && state.holdingMode === 'dates' ? rawFields.acqDate : String(state.acqDate),
+    dispDate: isRpgt && state.holdingMode === 'dates' ? rawFields.dispDate : String(state.dispDate),
+    holdingTier: state.holdingTier,
+    lifetimeExemption: state.lifetimeExemption
+  };
+}
+
+function setFieldAlert(inputId, errId, isInvalid, message) {
+  const inputNode = el(inputId);
+  const errNode = el(errId);
+  if (inputNode) {
+    if (isInvalid) inputNode.setAttribute('aria-invalid', 'true');
+    else inputNode.removeAttribute('aria-invalid');
+  }
+  if (errNode) {
+    errNode.hidden = !isInvalid;
+    errNode.textContent = isInvalid ? message : '';
+  }
+}
+
+function syncResultActions(enabled) {
+  for (const id of ['shareBtn', 'copySummaryBtn', 'printBtn']) {
+    const btn = el(id);
+    if (btn) btn.disabled = !enabled;
+  }
 }
 
 function renderBreakdownRow(label, basis, amountText, cls = '') {
@@ -216,8 +282,13 @@ function renderCompareCell(label, amountSen, active) {
 
 function render() {
   const t = messages[currentLang()];
-  const evalRes = evaluateCalculation(state);
-  state = evalRes.config;
+  const isRpgt = state.mode === 'rpgt';
+  const byDates = state.holdingMode === 'dates';
+  const evalRes = evaluateStrict(candidateInputForActiveMode());
+  lastEvalOk = evalRes.ok;
+  if (evalRes.ok) {
+    state = evalRes.config;
+  }
 
   // Cross-year reviewDue warning check (R130)
   const reviewDueExceeded = isLawReviewDue(new Date());
@@ -228,7 +299,6 @@ function render() {
   }
 
   // Mode toggle
-  const isRpgt = state.mode === 'rpgt';
   el('modeStamp').setAttribute('aria-pressed', String(!isRpgt));
   el('modeRpgt').setAttribute('aria-pressed', String(isRpgt));
   el('stampPresets').hidden = isRpgt;
@@ -251,26 +321,37 @@ function render() {
   for (const btn of document.querySelectorAll('[data-seller]')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.seller === state.sellerType));
   }
-  const byDates = state.holdingMode === 'dates';
   el('holdModeTier').setAttribute('aria-pressed', String(!byDates));
   el('holdModeDates').setAttribute('aria-pressed', String(byDates));
   el('tierBtns').hidden = byDates;
   el('dateInputs').hidden = !byDates;
   el('lifetimeWrap').hidden = state.sellerType !== 'citizen_pr';
 
-  for (const btn of document.querySelectorAll('[data-tier]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.tier === evalRes.rpgt.activeTier));
-  }
+  // Field-level strict validation alerts (calculator-kit retraction, MY-STAMP-RPGT-P2-001)
+  const fe = evalRes.fieldErrors || {};
+  setFieldAlert('propPrice', 'propPriceErr', !isRpgt && Boolean(fe.priceRm), t.errMoneyRange);
+  setFieldAlert('loanAmount', 'loanAmountErr', !isRpgt && state.includeLoan && Boolean(fe.loanAmountRm), t.errMoneyRange);
+  setFieldAlert('dispPrice', 'dispPriceErr', isRpgt && Boolean(fe.disposalPriceRm), t.errMoneyRange);
+  setFieldAlert('acqPrice', 'acqPriceErr', isRpgt && Boolean(fe.acquisitionPriceRm), t.errMoneyRange);
+  setFieldAlert('expAmount', 'expAmountErr', isRpgt && Boolean(fe.expensesRm), t.errMoneyRange);
+
+  const dateInvalid = isRpgt && byDates && Boolean(fe.acqDate || fe.dispDate);
+  const acqDateEl = el('acqDate');
+  const dispDateEl = el('dispDate');
+  if (acqDateEl) acqDateEl.toggleAttribute('aria-invalid', dateInvalid && Boolean(fe.acqDate));
+  if (dispDateEl) dispDateEl.toggleAttribute('aria-invalid', dateInvalid && Boolean(fe.dispDate || !fe.acqDate));
 
   const dateSummaryEl = el('dateSummary');
   if (isRpgt && byDates) {
-    const di = evalRes.rpgt.dateInfo;
+    const di = computeHoldingFromDates(rawFields.acqDate, rawFields.dispDate);
     dateSummaryEl.hidden = false;
-    if (di.invalidOrder) {
+    if (!di.valid) {
       dateSummaryEl.classList.add('is-error');
-      dateSummaryEl.textContent = t.dateOrderError;
+      dateSummaryEl.setAttribute('role', 'alert');
+      dateSummaryEl.textContent = di.invalidOrder ? t.dateOrderError : t.errDateInvalid;
     } else {
       dateSummaryEl.classList.remove('is-error');
+      dateSummaryEl.removeAttribute('role');
       dateSummaryEl.textContent = t.dateSummary
         .replaceAll('{years}', String(di.fullYears))
         .replaceAll('{days}', String(di.totalDays))
@@ -278,6 +359,7 @@ function render() {
     }
   } else {
     dateSummaryEl.hidden = true;
+    dateSummaryEl.removeAttribute('role');
   }
 
   const bdBody = el('bdBody');
@@ -287,6 +369,26 @@ function render() {
 
   const statusPill = el('statusPill');
   const mobilePill = el('mobileStatusPill');
+
+  if (!evalRes.ok) {
+    el('firstHomeHint').hidden = true;
+    el('heroLabel').textContent = isRpgt ? t.heroRpgtLabel : t.heroStampLabel;
+    el('heroOutput').textContent = '—';
+    el('mobileHeroOutput').textContent = '—';
+    statusPill.textContent = t.errInvalidInput;
+    statusPill.classList.add('is-warn');
+    mobilePill.textContent = t.errInvalidInput;
+    el('heroSub').textContent = t.errHeroSub;
+    el('bdHeading').textContent = isRpgt ? t.bdHeadingRpgt : t.bdHeadingStamp;
+    el('compareHeading').textContent = isRpgt ? t.compareTitleRpgt : t.compareTitleStamp;
+    syncResultActions(false);
+    return false;
+  }
+
+  syncResultActions(true);
+  for (const btn of document.querySelectorAll('[data-tier]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.tier === evalRes.rpgt.activeTier));
+  }
 
   if (!isRpgt) {
     const s = evalRes.stamp;
@@ -444,9 +546,11 @@ function render() {
       renderCompareCell(t.cmpForeigner, r.comparison.foreignerSen, r.sellerType === 'foreigner')
     );
   }
+  return true;
 }
 
 function buildTextSummary() {
+  if (!lastEvalOk) return '';
   const t = messages[currentLang()];
   const evalRes = evaluateCalculation(state);
   if (state.mode === 'stamp') {
@@ -523,8 +627,13 @@ function translate() {
 
 function updateState(patch) {
   state = normalizeConfig({ ...state, ...patch });
-  saveState();
-  render();
+  if (render()) saveState();
+}
+
+function applyPreset(patch) {
+  state = normalizeConfig({ ...state, ...patch });
+  syncInputsFromState();
+  if (render()) saveState();
 }
 
 // Event bindings
@@ -556,13 +665,12 @@ for (const btn of document.querySelectorAll('[data-preset-stamp]')) {
     const kind = btn.dataset.presetStamp;
     loanAutoLinked = true;
     if (kind === 'first_home') {
-      updateState({ mode: 'stamp', priceRm: 450000, buyerType: 'citizen', firstHome: true, includeLoan: true, loanAmountRm: 405000 });
+      applyPreset({ mode: 'stamp', priceRm: 450000, buyerType: 'citizen', firstHome: true, includeLoan: true, loanAmountRm: 405000 });
     } else if (kind === 'upgrade') {
-      updateState({ mode: 'stamp', priceRm: 650000, buyerType: 'citizen', firstHome: false, includeLoan: true, loanAmountRm: 585000 });
+      applyPreset({ mode: 'stamp', priceRm: 650000, buyerType: 'citizen', firstHome: false, includeLoan: true, loanAmountRm: 585000 });
     } else {
-      updateState({ mode: 'stamp', priceRm: 1200000, buyerType: 'foreigner', regime: '2026', firstHome: false, includeLoan: true, loanAmountRm: 960000 });
+      applyPreset({ mode: 'stamp', priceRm: 1200000, buyerType: 'foreigner', regime: '2026', firstHome: false, includeLoan: true, loanAmountRm: 960000 });
     }
-    syncInputsFromState();
   };
 }
 
@@ -570,38 +678,44 @@ for (const btn of document.querySelectorAll('[data-preset-rpgt]')) {
   btn.onclick = () => {
     const kind = btn.dataset.presetRpgt;
     if (kind === 'y2') {
-      updateState({ mode: 'rpgt', disposalPriceRm: 780000, acquisitionPriceRm: 620000, expensesRm: 30000, sellerType: 'citizen_pr', holdingMode: 'tier', holdingTier: 'y1_3', lifetimeExemption: false });
+      applyPreset({ mode: 'rpgt', disposalPriceRm: 780000, acquisitionPriceRm: 620000, expensesRm: 30000, sellerType: 'citizen_pr', holdingMode: 'tier', holdingTier: 'y1_3', lifetimeExemption: false });
     } else if (kind === 'y4') {
-      updateState({ mode: 'rpgt', disposalPriceRm: 850000, acquisitionPriceRm: 600000, expensesRm: 35000, sellerType: 'citizen_pr', holdingMode: 'tier', holdingTier: 'y4', lifetimeExemption: false });
+      applyPreset({ mode: 'rpgt', disposalPriceRm: 850000, acquisitionPriceRm: 600000, expensesRm: 35000, sellerType: 'citizen_pr', holdingMode: 'tier', holdingTier: 'y4', lifetimeExemption: false });
     } else {
-      updateState({ mode: 'rpgt', disposalPriceRm: 950000, acquisitionPriceRm: 550000, expensesRm: 40000, sellerType: 'citizen_pr', holdingMode: 'tier', holdingTier: 'y6_plus', lifetimeExemption: false });
+      applyPreset({ mode: 'rpgt', disposalPriceRm: 950000, acquisitionPriceRm: 550000, expensesRm: 40000, sellerType: 'citizen_pr', holdingMode: 'tier', holdingTier: 'y6_plus', lifetimeExemption: false });
     }
-    syncInputsFromState();
   };
 }
 
 el('propPrice').oninput = () => {
-  const priceRm = clampRm(el('propPrice').value, 0);
-  const patch = { priceRm };
-  if (loanAutoLinked) {
-    const loanAmountRm = Math.round(priceRm * 0.9);
-    patch.loanAmountRm = loanAmountRm;
-    el('loanAmount').value = loanAmountRm;
+  rawFields.priceRm = readInputRaw(el('propPrice'));
+  const check = evaluateStrict(candidateInputForActiveMode());
+  if (!check.fieldErrors.priceRm) {
+    const parsedPriceRm = Number(rawFields.priceRm.replaceAll(',', ''));
+    if (Number.isFinite(parsedPriceRm) && loanAutoLinked) {
+      const loanAmountRm = Math.round(parsedPriceRm * 0.9);
+      rawFields.loanAmountRm = String(loanAmountRm);
+      el('loanAmount').value = loanAmountRm;
+    }
   }
-  updateState(patch);
+  if (render()) saveState();
 };
 
 el('loanAmount').oninput = () => {
   loanAutoLinked = false;
-  updateState({ loanAmountRm: el('loanAmount').value });
+  rawFields.loanAmountRm = readInputRaw(el('loanAmount'));
+  if (render()) saveState();
 };
 
 el('loanLtv90').onclick = () => {
+  const priceCheck = evaluateStrict({ ...candidateInputForActiveMode(), loanAmountRm: String(state.loanAmountRm) });
+  if (priceCheck.fieldErrors && priceCheck.fieldErrors.priceRm) return;
   loanAutoLinked = true;
-  const loanAmountRm = Math.round(state.priceRm * 0.9);
+  const loanAmountRm = Math.round(priceCheck.config.priceRm * 0.9);
+  rawFields.loanAmountRm = String(loanAmountRm);
   el('loanAmount').value = loanAmountRm;
-  updateState({ includeLoan: true, loanAmountRm });
   el('loanToggle').checked = true;
+  updateState({ includeLoan: true, loanAmountRm });
 };
 
 for (const btn of document.querySelectorAll('[data-buyer]')) {
@@ -614,9 +728,18 @@ for (const btn of document.querySelectorAll('[data-regime]')) {
 el('firstHomeToggle').onchange = () => updateState({ firstHome: el('firstHomeToggle').checked });
 el('loanToggle').onchange = () => updateState({ includeLoan: el('loanToggle').checked });
 
-el('dispPrice').oninput = () => updateState({ disposalPriceRm: el('dispPrice').value });
-el('acqPrice').oninput = () => updateState({ acquisitionPriceRm: el('acqPrice').value });
-el('expAmount').oninput = () => updateState({ expensesRm: el('expAmount').value });
+el('dispPrice').oninput = () => {
+  rawFields.disposalPriceRm = readInputRaw(el('dispPrice'));
+  if (render()) saveState();
+};
+el('acqPrice').oninput = () => {
+  rawFields.acquisitionPriceRm = readInputRaw(el('acqPrice'));
+  if (render()) saveState();
+};
+el('expAmount').oninput = () => {
+  rawFields.expensesRm = readInputRaw(el('expAmount'));
+  if (render()) saveState();
+};
 
 for (const btn of document.querySelectorAll('[data-seller]')) {
   btn.onclick = () => updateState({ sellerType: btn.dataset.seller });
@@ -629,8 +752,14 @@ for (const btn of document.querySelectorAll('[data-tier]')) {
   btn.onclick = () => updateState({ holdingMode: 'tier', holdingTier: btn.dataset.tier });
 }
 
-el('acqDate').onchange = () => updateState({ holdingMode: 'dates', acqDate: el('acqDate').value });
-el('dispDate').onchange = () => updateState({ holdingMode: 'dates', dispDate: el('dispDate').value });
+el('acqDate').onchange = () => {
+  rawFields.acqDate = el('acqDate').value;
+  updateState({ holdingMode: 'dates' });
+};
+el('dispDate').onchange = () => {
+  rawFields.dispDate = el('dispDate').value;
+  updateState({ holdingMode: 'dates' });
+};
 el('lifetimeToggle').onchange = () => updateState({ lifetimeExemption: el('lifetimeToggle').checked });
 
 el('resetBtn').onclick = () => {
@@ -659,6 +788,7 @@ undoBtn.onclick = () => {
 };
 
 el('shareBtn').onclick = async () => {
+  if (!lastEvalOk) return;
   const t = messages[currentLang()];
   const frag = encodeFragment(state);
   const baseUrl = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
@@ -678,11 +808,15 @@ el('shareBtn').onclick = async () => {
 };
 
 el('copySummaryBtn').onclick = () => {
+  if (!lastEvalOk) return;
   const t = messages[currentLang()];
   copyTextWithFallback(buildTextSummary(), t.summaryCopied, t.copyFailed);
 };
 
-el('printBtn').onclick = () => window.print();
+el('printBtn').onclick = () => {
+  if (!lastEvalOk) return;
+  window.print();
+};
 
 setMobileTab(activeMobileTab);
 syncInputsFromState();

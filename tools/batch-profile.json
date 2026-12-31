@@ -1,0 +1,54 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "MY-STAMP-AMOUNT-001: Non-negative MYR up to RM100,000,000.00 (sen precision) rejecting negatives and excess decimals",
+      "regional": true
+    },
+    "priceRmField": {
+      "kind": "field",
+      "basis": "MY-STAMP-RPGT-P2-001: Invalid or negative priceRm retracts totalStampDutySen instead of clamping to zero",
+      "regional": true
+    },
+    "disposalPriceRmField": {
+      "kind": "field",
+      "basis": "MY-RPGT-FIELD-DISP-001: Invalid or negative disposalPriceRm retracts rpgtPayableSen",
+      "regional": true
+    },
+    "firstHome500kCap": {
+      "kind": "boundary",
+      "basis": "MY-STAMP-FIRSTHOME-CAP-500K: Citizen first-time home 100% exemption cuts off strictly above RM500,000",
+      "regional": true
+    },
+    "foreignMotRegime2025vs2026": {
+      "kind": "boundary",
+      "basis": "MY-STAMP-FOREIGN-BUDGET-2026: Foreign residential flat MOT rises from 4% (2025) to 8% (2026-01-01)",
+      "regional": true
+    },
+    "rpgtLeapY3Y4Boundary": {
+      "kind": "boundary",
+      "basis": "MY-RPGT-DATE-LEAP-Y3Y4: Leap-day acquisition 2020-02-29 switches from 30% (Year 3) to 20% (Year 4) on 2023-03-01",
+      "regional": true
+    }
+  }
+}
