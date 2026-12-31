@@ -1,0 +1,2538 @@
+<!doctype html>
+<html lang="en" data-region="MY">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Calculate Malaysia MOT property stamp duty (1%–4%, first-time buyer ≤RM500k exemption, 8% foreign residential rate) and RPGT/CKHT (30%/20%/15%/0%) offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="MY Stamp Duty &amp; RPGT">
+  <meta property="og:description" content="Malaysia property MOT stamp duty &amp; RPGT (CKHT) offline tax calculator for Citizens, PRs, Companies &amp; Foreigners.">
+  <title>MY Stamp Duty &amp; RPGT</title>
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #ebe8dc;
+  --ink: #1f2b24;
+  --muted: #55625a;
+  --accent: #1c5d4c;
+  --accent-soft: #e3efe9;
+  --warn: #8f5614;
+  --warn-soft: #fbf2e1;
+  --warn-line: #e4c792;
+  --line: #dcd9cc;
+  --radius: 13px;
+  --tap-min: 44px;
+  --top-gap: 32px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(28px, 4svh, 52px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 18px; }
+}
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+}
+
+* { box-sizing: border-box; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media screen {
+  [hidden] { display: none !important; }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-height: 46px;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.title-row strong {
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.region-badge {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { font-weight: 500; }
+.byline { opacity: 0.85; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: var(--surface-alt);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 0.12s ease, background-color 0.12s ease;
+}
+
+button:active { filter: brightness(0.93); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#help {
+  flex-shrink: 0;
+  padding: 0 14px;
+  font-weight: 700;
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.law-warn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-line);
+  color: var(--warn);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.warn-ico {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.mobile-live-bar {
+  position: sticky;
+  top: 6px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 3px 10px #1f2b2412;
+}
+
+.mobile-live-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+}
+
+.mobile-live-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.mobile-live-pill {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-live-amount {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 13px;
+}
+
+.tabs button {
+  background: transparent;
+  padding: 7px 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 9px;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px #00000014;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.panel {
+  display: none;
+  min-width: 0;
+}
+
+.panel.is-active {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-content: start;
+}
+
+@media (min-width: 960px) {
+  .mobile-live-bar, .tabs { display: none; }
+  .workspace {
+    grid-template-columns: minmax(360px, 455px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-content: start;
+  }
+  .right-col {
+    position: sticky;
+    top: 14px;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 15px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+
+.mode-tab {
+  background: transparent;
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 8px 10px;
+  line-height: 1.25;
+  border-radius: 9px;
+}
+
+.mode-tab[aria-pressed="true"] {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.preset-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.preset-btn {
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  line-height: 1.2;
+}
+
+.preset-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.fields-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  min-width: 0;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sub-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mini-switch {
+  display: inline-flex;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.mini-btn {
+  min-width: 44px;
+  min-height: var(--tap-min);
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 7px;
+  background: transparent;
+}
+
+.mini-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.money-wrap {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding-inline-start: 10px;
+}
+
+.money-wrap:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid #1c5d4c26;
+}
+
+.currency-prefix {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-inline-end: 6px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+input[type="number"], input[type="date"], select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.money-wrap input[type="number"] {
+  border: 0;
+  background: transparent;
+  font-size: 1rem;
+  font-weight: 700;
+  padding-inline-start: 2px;
+}
+
+.money-wrap input[type="number"]:focus-visible {
+  outline: none;
+}
+
+input[type="date"], select {
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+@media (min-width: 460px) {
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.seg-row {
+  display: grid;
+  gap: 6px;
+}
+.seg-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.seg-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seg-row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+@media (max-width: 420px) {
+  .seg-row.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.seg-btn {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 7px 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: var(--tap-min);
+  padding: 6px 2px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.check-row input {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.loan-input-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-chip {
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.inline-warn {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.79rem;
+  font-weight: 600;
+}
+
+.inline-note {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.79rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.inline-note.is-error {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.inputs-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 6px 14px;
+}
+
+/* Results Column */
+.print-doc-head {
+  display: none;
+}
+
+.hero-card { gap: 8px; }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.status-pill.is-warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.hero-amount {
+  display: block;
+  font-size: clamp(1.9rem, 4.5vw, 2.55rem);
+  font-weight: 800;
+  line-height: 1.12;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.num { font-variant-numeric: tabular-nums; }
+
+.sub-metric {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.btn-primary, .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 8px 10px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+}
+
+.btn-ico {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.card-subtitle {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.bd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bd-table th, .bd-table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.bd-table th {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.bd-table th.num, .bd-table td.num {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.bd-table tr.is-total td {
+  font-weight: 800;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 0;
+  padding-top: 9px;
+}
+
+.bd-table tr.is-exempt td {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cmp-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+}
+
+.cmp-cell.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.cmp-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.cmp-cell strong {
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.disclaimer {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--surface-alt);
+  border-radius: 10px;
+  font-size: 0.79rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Help Dialog */
+dialog {
+  color: inherit;
+  width: min(94vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #1f2b2452; }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+dialog h2 { margin: 0; font-size: 1.12rem; }
+dialog h3 { margin: 0.95rem 0 0.3rem; font-size: 0.95rem; }
+dialog p { margin: 0.3rem 0; font-size: 0.89rem; line-height: 1.48; }
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.lang-row label { font-size: 0.88rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+#language { min-width: max(8rem, 120px); flex: 1; }
+
+.help-section {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] { display: none; }
+#update { width: 100%; margin-top: 10px; padding: 8px 12px; background: var(--surface-alt); }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.88rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--muted); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-alt); text-decoration: none; color: inherit;
+  padding: 8px 12px; border-radius: 11px; min-width: 48px; min-height: 44px;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#allVersions { width: 100%; margin-top: 4px; }
+
+footer { border-top: 1px solid var(--line); margin-top: 1.1rem; padding-top: 0.9rem; font-size: 0.88rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); }
+
+/* Top-Layer Toast + Undo (R098 / R137) */
+#toast {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top, 0px) + 14px) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  box-shadow: 0 6px 20px #00000033;
+  display: none;
+  align-items: center;
+  gap: 10px;
+}
+#toast:popover-open, #toast.show { display: flex; }
+.toast-undo {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@page { size: A4; margin: 14mm 16mm; }
+@media print {
+  body { padding: 0; background: #ffffff; display: block; }
+  .topbar, .law-warn, .mobile-live-bar, .tabs, .left-col, .action-row, dialog, #toast { display: none !important; }
+  .workspace { display: block; }
+  .panel.right-col {
+    display: grid !important;
+    position: static;
+    max-height: none;
+    overflow: visible;
+    gap: 12px;
+  }
+  .print-doc-head {
+    display: grid;
+    gap: 2px;
+    border-bottom: 2px solid #1f2b24;
+    padding-bottom: 8px;
+  }
+  .print-doc-head strong { font-size: 1.15rem; letter-spacing: 0.04em; }
+  .print-doc-head span { font-size: 0.84rem; color: #55625a; }
+  .card { border: 1px solid #cccccc; box-shadow: none; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">MY Stamp Duty &amp; RPGT</strong>
+          <span class="region-badge" data-text="regionBadge">Malaysia Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewWarn" class="law-warn" role="status" hidden>
+      <svg class="warn-ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3L2 20h20L12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        <line x1="12" y1="9.5" x2="12" y2="14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="12" cy="17" r="1" fill="currentColor"/>
+      </svg>
+      <span id="lawReviewWarnText"></span>
+    </div>
+
+    <div id="mobileLiveBar" class="mobile-live-bar" aria-live="polite">
+      <div class="mobile-live-meta">
+        <span id="mobileTaxLabel" class="mobile-live-label" data-text="mobileTaxLabel">Estimated tax</span>
+        <span id="mobileStatusPill" class="mobile-live-pill"></span>
+      </div>
+      <strong id="mobileHeroOutput" class="mobile-live-amount num" dir="ltr">RM 0.00</strong>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Workspace sections">
+      <button id="tabInputs" type="button" role="tab" aria-selected="true" aria-controls="panelInputs" data-text="tabInputs">Inputs</button>
+      <button id="tabResults" type="button" role="tab" aria-selected="false" aria-controls="panelResults" data-text="tabResults">Breakdown &amp; Print</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelInputs" class="panel left-col is-active" aria-labelledby="tabInputs">
+        <div class="card inputs-card">
+          <div class="mode-tabs" role="group" aria-label="Tax calculation mode">
+            <button id="modeStamp" type="button" class="mode-tab" data-mode="stamp" aria-pressed="true" data-text="modeStamp">Buy · MOT Stamp Duty</button>
+            <button id="modeRpgt" type="button" class="mode-tab" data-mode="rpgt" aria-pressed="false" data-text="modeRpgt">Sell · RPGT (CKHT)</button>
+          </div>
+
+          <div class="preset-block">
+            <span class="label" data-text="presetLabel">Quick scenarios</span>
+            <div id="stampPresets" class="preset-row" role="group" aria-label="Stamp duty scenarios">
+              <button type="button" class="preset-btn" data-preset-stamp="first_home" data-text="preset1stHome">1st Home RM450k</button>
+              <button type="button" class="preset-btn" data-preset-stamp="upgrade" data-text="presetUpgrade">Citizen RM650k</button>
+              <button type="button" class="preset-btn" data-preset-stamp="foreigner" data-text="presetForeign">Foreigner RM1.2M</button>
+            </div>
+            <div id="rpgtPresets" class="preset-row" role="group" aria-label="RPGT scenarios" hidden>
+              <button type="button" class="preset-btn" data-preset-rpgt="y2" data-text="presetRpgtY2">Year 2 Flip</button>
+              <button type="button" class="preset-btn" data-preset-rpgt="y4" data-text="presetRpgtY4">Year 4 Sale</button>
+              <button type="button" class="preset-btn" data-preset-rpgt="y6" data-text="presetRpgtY6">Year 6+ Citizen</button>
+            </div>
+          </div>
+
+          <div id="stampFields" class="fields-stack">
+            <div class="field">
+              <label for="propPrice" class="label" data-text="propPriceLabel">Property price / SPA value (RM)</label>
+              <div class="money-wrap">
+                <span class="currency-prefix" dir="ltr">RM</span>
+                <input id="propPrice" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="1000" value="650000" dir="ltr">
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="label" data-text="buyerTypeLabel">Buyer residency</span>
+              <div class="seg-row three" role="group">
+                <button id="buyerCitizen" type="button" class="seg-btn" data-buyer="citizen" aria-pressed="true" data-text="buyerCitizen">Malaysian Citizen</button>
+                <button id="buyerPr" type="button" class="seg-btn" data-buyer="pr" aria-pressed="false" data-text="buyerPr">Permanent Resident (PR)</button>
+                <button id="buyerForeigner" type="button" class="seg-btn" data-buyer="foreigner" aria-pressed="false" data-text="buyerForeigner">Foreigner / Foreign Co.</button>
+              </div>
+            </div>
+
+            <div id="regimeRow" class="field" hidden>
+              <span class="label" data-text="regimeLabel">SPA execution period (Foreign residential)</span>
+              <div class="seg-row two" role="group">
+                <button id="regime2026" type="button" class="seg-btn" data-regime="2026" aria-pressed="true" data-text="regime2026">2026+ (8% foreign flat)</button>
+                <button id="regime2025" type="button" class="seg-btn" data-regime="2025" aria-pressed="false" data-text="regime2025">2025 (4% foreign flat)</button>
+              </div>
+            </div>
+
+            <div id="firstHomeWrap" class="field">
+              <label class="check-row" for="firstHomeToggle">
+                <input id="firstHomeToggle" type="checkbox">
+                <span data-text="firstHomeLabel">First-time residential homebuyer (100% exempt ≤ RM500k, SPA ≤ 2027)</span>
+              </label>
+              <p id="firstHomeHint" class="inline-warn" hidden data-text="firstHomeOverHint"></p>
+            </div>
+
+            <div class="field">
+              <label class="check-row" for="loanToggle">
+                <input id="loanToggle" type="checkbox" checked>
+                <span data-text="loanToggleLabel">Include housing loan stamp duty (0.5%)</span>
+              </label>
+              <div id="loanRow" class="loan-input-row">
+                <label for="loanAmount" class="sr-only" data-text="loanAmountLabel">Loan amount (RM)</label>
+                <div class="money-wrap">
+                  <span class="currency-prefix" dir="ltr">RM</span>
+                  <input id="loanAmount" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="1000" value="585000" dir="ltr">
+                </div>
+                <button id="loanLtv90" type="button" class="btn-chip" data-text="loanLtv90">90% LTV</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="rpgtFields" class="fields-stack" hidden>
+            <div class="grid-2">
+              <div class="field">
+                <label for="dispPrice" class="label" data-text="dispPriceLabel">Disposal / Selling price (RM)</label>
+                <div class="money-wrap">
+                  <span class="currency-prefix" dir="ltr">RM</span>
+                  <input id="dispPrice" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="1000" value="850000" dir="ltr">
+                </div>
+              </div>
+              <div class="field">
+                <label for="acqPrice" class="label" data-text="acqPriceLabel">Acquisition / Purchase price (RM)</label>
+                <div class="money-wrap">
+                  <span class="currency-prefix" dir="ltr">RM</span>
+                  <input id="acqPrice" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="1000" value="600000" dir="ltr">
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="expAmount" class="label" data-text="expAmountLabel">Allowable expenses (legal, stamp, renos) (RM)</label>
+              <div class="money-wrap">
+                <span class="currency-prefix" dir="ltr">RM</span>
+                <input id="expAmount" type="number" size="1" inputmode="decimal" min="0" max="100000000" step="500" value="35000" dir="ltr">
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="label" data-text="sellerTypeLabel">Disposer category</span>
+              <div class="seg-row three" role="group">
+                <button id="sellerCitizenPr" type="button" class="seg-btn" data-seller="citizen_pr" aria-pressed="true" data-text="sellerCitizenPr">Citizen / PR</button>
+                <button id="sellerCompany" type="button" class="seg-btn" data-seller="company_my" aria-pressed="false" data-text="sellerCompany">MY Company</button>
+                <button id="sellerForeigner" type="button" class="seg-btn" data-seller="foreigner" aria-pressed="false" data-text="sellerForeigner">Foreigner / Foreign Co.</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <span class="label" data-text="holdModeLabel">Holding period</span>
+                <div class="mini-switch" role="group">
+                  <button id="holdModeTier" type="button" class="mini-btn" data-hold="tier" aria-pressed="true" data-text="holdModeTier">By year</button>
+                  <button id="holdModeDates" type="button" class="mini-btn" data-hold="dates" aria-pressed="false" data-text="holdModeDates">By SPA dates</button>
+                </div>
+              </div>
+
+              <div id="tierBtns" class="seg-row four" role="group">
+                <button type="button" class="seg-btn" data-tier="y1_3" aria-pressed="false" data-text="tierY1_3">Years 1–3</button>
+                <button type="button" class="seg-btn" data-tier="y4" aria-pressed="true" data-text="tierY4">4th Year</button>
+                <button type="button" class="seg-btn" data-tier="y5" aria-pressed="false" data-text="tierY5">5th Year</button>
+                <button type="button" class="seg-btn" data-tier="y6_plus" aria-pressed="false" data-text="tierY6_plus">6th Year+</button>
+              </div>
+
+              <div id="dateInputs" class="grid-2" hidden>
+                <div class="field">
+                  <label for="acqDate" class="sub-label" data-text="acqDateLabel">Acquisition SPA date</label>
+                  <input id="acqDate" type="date" size="1" value="2022-03-15" dir="ltr">
+                </div>
+                <div class="field">
+                  <label for="dispDate" class="sub-label" data-text="dispDateLabel">Disposal SPA date</label>
+                  <input id="dispDate" type="date" size="1" value="2026-06-20" dir="ltr">
+                </div>
+              </div>
+              <p id="dateSummary" class="inline-note" hidden></p>
+            </div>
+
+            <div id="lifetimeWrap" class="field">
+              <label class="check-row" for="lifetimeToggle">
+                <input id="lifetimeToggle" type="checkbox">
+                <span data-text="lifetimeLabel">Apply once-in-a-lifetime private residence exemption (Citizen / PR)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="inputs-footer">
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset defaults</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="panelResults" class="panel right-col" aria-labelledby="tabResults">
+        <div class="print-doc-head">
+          <strong data-text="printDocTitle">MALAYSIA PROPERTY TAX ESTIMATE</strong>
+          <span data-text="printDocSub">Stamp Act 1949 (MOT) &amp; RPGT Act 1976 (CKHT) · Tax Year 2025–2026</span>
+        </div>
+
+        <div class="card hero-card" aria-live="polite">
+          <div class="hero-head">
+            <span id="heroLabel" class="label">Total Stamp Duty Payable</span>
+            <span id="statusPill" class="status-pill">Standard MOT Tiers</span>
+          </div>
+          <output id="heroOutput" class="hero-amount num" dir="ltr">RM 0.00</output>
+          <div id="heroSub" class="sub-metric num" dir="ltr"></div>
+
+          <div class="action-row">
+            <button id="shareBtn" type="button" class="btn-primary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+              <span data-text="shareBtn">Share</span>
+            </button>
+            <button id="copySummaryBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span data-text="copySummary">Copy</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9"/>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="8"/>
+              </svg>
+              <span data-text="printBtn">Print / A4</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card breakdown-card">
+          <h2 id="bdHeading" class="card-subtitle">MOT &amp; Loan Stamp Duty Breakdown</h2>
+          <table class="bd-table">
+            <thead>
+              <tr>
+                <th data-text="bdColItem">Component</th>
+                <th data-text="bdColBasis">Basis / Rate</th>
+                <th class="num" data-text="bdColAmount">Amount (RM)</th>
+              </tr>
+            </thead>
+            <tbody id="bdBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card compare-card">
+          <h2 id="compareHeading" class="card-subtitle">Same property by buyer residency</h2>
+          <div id="compareGrid" class="compare-grid"></div>
+        </div>
+
+        <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Malaysia 2025–2026 Legal Basis</h3>
+      <p data-text="rulesMotNote"></p>
+      <p data-text="rulesRpgtNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=my-stamp-rpgt&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Malaysia-specific app: UI supports Bahasa Melayu (ms) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const APP_LANGS = ['ms', 'en'];
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "MY Stamp Duty & RPGT",
+    "regionBadge": "Malaysia Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Tax Rules",
+    "close": "Close",
+    "lawReviewWarn": "Notice: Malaysia 2025–2026 tax review window ({due}) has passed. Calculations remain open; verify latest LHDN / Budget updates.",
+    "tabInputs": "Inputs",
+    "tabResults": "Breakdown & Print",
+    "mobileTaxLabel": "Estimated tax",
+    "modeStamp": "Buy · MOT Stamp Duty",
+    "modeRpgt": "Sell · RPGT (CKHT)",
+    "presetLabel": "Quick scenarios",
+    "preset1stHome": "1st Home RM450k",
+    "presetUpgrade": "Citizen RM650k",
+    "presetForeign": "Foreigner RM1.2M",
+    "presetRpgtY2": "Year 2 Flip",
+    "presetRpgtY4": "Year 4 Sale",
+    "presetRpgtY6": "Year 6+ Citizen",
+    "propPriceLabel": "Property price / SPA value (RM)",
+    "buyerTypeLabel": "Buyer residency",
+    "buyerCitizen": "Malaysian Citizen",
+    "buyerPr": "Permanent Resident (PR)",
+    "buyerForeigner": "Foreigner / Foreign Co.",
+    "regimeLabel": "SPA execution period (Foreign residential)",
+    "regime2026": "2026+ (8% foreign flat)",
+    "regime2025": "2025 (4% foreign flat)",
+    "firstHomeLabel": "First-time residential homebuyer (100% exempt ≤ RM500k, SPA ≤ 2027)",
+    "firstHomeOverHint": "Property exceeds RM500,000 cap — full standard MOT & loan tiers apply.",
+    "loanToggleLabel": "Include housing loan stamp duty (0.5%)",
+    "loanAmountLabel": "Loan amount (RM)",
+    "loanLtv90": "90% LTV",
+    "dispPriceLabel": "Disposal / Selling price (RM)",
+    "acqPriceLabel": "Acquisition / Purchase price (RM)",
+    "expAmountLabel": "Allowable expenses (legal, stamp, renos) (RM)",
+    "sellerTypeLabel": "Disposer category",
+    "sellerCitizenPr": "Citizen / PR",
+    "sellerCompany": "MY Company",
+    "sellerForeigner": "Foreigner / Foreign Co.",
+    "holdModeLabel": "Holding period input",
+    "holdModeTier": "By holding year",
+    "holdModeDates": "By SPA dates (UTC)",
+    "acqDateLabel": "Acquisition SPA date",
+    "dispDateLabel": "Disposal SPA date",
+    "dateOrderError": "Disposal date cannot be earlier than acquisition date.",
+    "dateSummary": "Holding duration: {years} full yr(s) ({days} days) → {tier}",
+    "tierY1_3": "Years 1–3",
+    "tierY4": "4th Year",
+    "tierY5": "5th Year",
+    "tierY6_plus": "6th Year+",
+    "lifetimeLabel": "Apply once-in-a-lifetime private residence exemption (Citizen / PR)",
+    "resetBtn": "Reset defaults",
+    "resetDone": "Reset to default Malaysia sample.",
+    "undo": "Undo",
+    "heroStampLabel": "Total Stamp Duty Payable",
+    "heroRpgtLabel": "Estimated RPGT (CKHT) Payable",
+    "heroSubStamp": "Effective {rate} · MOT {mot} + Loan {loan}",
+    "heroSubExempt": "100% First-Time Buyer Exempt · Saved {saved}",
+    "heroSubRpgt": "Effective {rate} of gain · Net proceeds {proceeds}",
+    "heroSubRpgtLoss": "No chargeable gain · RPGT is RM 0.00",
+    "pillFirstHome": "1st-Home Exempt ≤ RM500k",
+    "pillOver500k": "Above RM500k Cap · Standard Tiers",
+    "pillStandardMot": "Standard MOT Tiers (1%–4%)",
+    "pillForeign8": "Budget 2026 · 8% Foreign Flat",
+    "pillForeign4": "2025 Rule · 4% Foreign Flat",
+    "pillRpgtZero": "0% Tax · {tier}",
+    "pillRpgtRate": "{rate}% RPGT · {tier}",
+    "pillRpgtLifetime": "Once-in-a-Lifetime Exempt",
+    "shareBtn": "Share",
+    "copySummary": "Copy",
+    "printBtn": "Print / A4",
+    "shareCopied": "Shareable calculation link copied.",
+    "shareFailed": "Unable to share or copy link.",
+    "summaryCopied": "Tax breakdown copied.",
+    "copyFailed": "Unable to copy breakdown.",
+    "bdHeadingStamp": "MOT & Loan Stamp Duty Breakdown",
+    "bdHeadingRpgt": "RPGT (CKHT) Chargeable Gain Breakdown",
+    "bdColItem": "Component",
+    "bdColBasis": "Basis / Rate",
+    "bdColAmount": "Amount (RM)",
+    "bdTier1": "First RM100,000",
+    "bdTier2": "Next RM400,000 (RM100k–500k)",
+    "bdTier3": "Next RM500,000 (RM500k–1M)",
+    "bdTier4": "Remaining (> RM1,000,000)",
+    "bdForeignMot": "Foreigner Residential Flat MOT",
+    "bdFirstHomeWaiver": "First-Time Buyer MOT Exemption",
+    "bdLoanDuty": "Loan Agreement Stamp Duty",
+    "bdLoanWaiver": "First-Time Buyer Loan Exemption",
+    "bdTotalStamp": "Total Stamp Duty Payable",
+    "bdDispPrice": "Disposal Price",
+    "bdAcqPrice": "Less: Acquisition Price",
+    "bdAllowExp": "Less: Allowable Expenses",
+    "bdGrossGain": "Gross Chargeable Gain",
+    "bdSch4": "Less: Schedule 4 Exemption (Max RM10k / 10%)",
+    "bdLifetimeWaiver": "Less: Once-in-a-Lifetime Exemption",
+    "bdNetGain": "Net Chargeable Gain",
+    "bdRpgtTax": "RPGT Payable",
+    "bdNetProceeds": "Net Proceeds After Expenses & RPGT",
+    "compareTitleStamp": "Same property by buyer residency (incl. loan duty)",
+    "compareTitleRpgt": "Same disposal by seller category",
+    "cmpCitizen": "Citizen (Std)",
+    "cmpCitizen1st": "Citizen (1st Home)",
+    "cmpPr": "PR",
+    "cmpForeigner": "Foreigner",
+    "cmpCitizenPr": "Citizen / PR",
+    "cmpCompanyMy": "MY Company",
+    "disclaimerShort": "Local estimate only — not formal legal or tax advice. Based on Malaysia Stamp Act 1949 & RPGT Act 1976 (2025–2026) · LHDN (HASiL).",
+    "printDocTitle": "MALAYSIA PROPERTY TAX ESTIMATE",
+    "printDocSub": "Stamp Act 1949 (MOT) & RPGT Act 1976 (CKHT) · Tax Year 2025–2026",
+    "rulesHeading": "Malaysia 2025–2026 Legal Basis",
+    "rulesMotNote": "MOT Stamp Duty (Stamp Act 1949): 1% on first RM100k, 2% on RM100k–500k, 3% on RM500k–1M, 4% above RM1M. Malaysian citizens buying their first residential home ≤ RM500,000 get 100% exemption on MOT & loan agreement (SPA up to 31 Dec 2027). Budget 2026 sets 8% flat MOT for non-citizen residential purchases from 1 Jan 2026 (previously 4%).",
+    "rulesRpgtNote": "RPGT / CKHT (RPGT Act 1976, Self-Assessment from 1 Jan 2025): Citizens & PRs pay 30% (Yr 1–3), 20% (Yr 4), 15% (Yr 5), 0% (Yr 6+). MY companies pay 30%/20%/15%/10%. Foreigners pay 30% (Yr 1–5) and 10% (Yr 6+). Individuals receive Schedule 4 exemption of RM10,000 or 10% of chargeable gain, whichever is higher.",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Malaysia (MY) only. Local estimate for planning reference only — not formal legal, conveyancing, or tax advice. Verify official assessments with LHDN (HASiL, hasil.gov.my) and Ministry of Finance Malaysia.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "ms": {
+    "name": "Bahasa Melayu",
+    "appTitle": "Duti Setem & CKHT (MY)",
+    "regionBadge": "Malaysia Sahaja",
+    "language": "Bahasa",
+    "auto": "Automatik",
+    "help": "Bantuan & Peraturan Cukai",
+    "close": "Tutup",
+    "lawReviewWarn": "Notis: Tempoh semakan cukai Malaysia 2025–2026 ({due}) telah berlalu. Kiraan kekal terbuka; sila semak pengumuman terkini LHDN / Belanjawan.",
+    "tabInputs": "Input",
+    "tabResults": "Pecahan & Cetak",
+    "mobileTaxLabel": "Anggaran cukai",
+    "modeStamp": "Beli · Duti Setem MOT",
+    "modeRpgt": "Jual · CKHT (RPGT)",
+    "presetLabel": "Senario pantas",
+    "preset1stHome": "Rumah 1 RM450k",
+    "presetUpgrade": "Warganegara RM650k",
+    "presetForeign": "Asing RM1.2J",
+    "presetRpgtY2": "Tahun 2",
+    "presetRpgtY4": "Tahun 4",
+    "presetRpgtY6": "Tahun 6+ Warganegara",
+    "propPriceLabel": "Harga hartanah / nilai SPA (RM)",
+    "buyerTypeLabel": "Status residensi pembeli",
+    "buyerCitizen": "Warganegara Malaysia",
+    "buyerPr": "Pemastautin Tetap (PR)",
+    "buyerForeigner": "Bukan Warganegara / Syarikat Asing",
+    "regimeLabel": "Tempoh SPA (Kediaman pembeli asing)",
+    "regime2026": "2026+ (8% rata asing)",
+    "regime2025": "2025 (4% rata asing)",
+    "firstHomeLabel": "Pembeli rumah pertama (pengecualian penuh ≤ RM500k, SPA ≤ 2027)",
+    "firstHomeOverHint": "Harga melebihi had RM500,000 — kadar MOT & pinjaman standard dikenakan.",
+    "loanToggleLabel": "Sertakan duti setem perjanjian pinjaman (0.5%)",
+    "loanAmountLabel": "Jumlah pinjaman (RM)",
+    "loanLtv90": "90% LTV",
+    "dispPriceLabel": "Harga pelupusan / jualan (RM)",
+    "acqPriceLabel": "Harga pemerolehan / belian (RM)",
+    "expAmountLabel": "Perbelanjaan dibenarkan (guaman, setem, ubah suai) (RM)",
+    "sellerTypeLabel": "Kategori pelupus",
+    "sellerCitizenPr": "Warganegara / PR",
+    "sellerCompany": "Syarikat Tempatan",
+    "sellerForeigner": "Warga / Syarikat Asing",
+    "holdModeLabel": "Kaedah tempoh pegangan",
+    "holdModeTier": "Ikut tahun pegangan",
+    "holdModeDates": "Ikut tarikh SPA (UTC)",
+    "acqDateLabel": "Tarikh SPA pemerolehan",
+    "dispDateLabel": "Tarikh SPA pelupusan",
+    "dateOrderError": "Tarikh pelupusan tidak boleh lebih awal daripada tarikh pemerolehan.",
+    "dateSummary": "Tempoh pegangan: {years} tahun penuh ({days} hari) → {tier}",
+    "tierY1_3": "Tahun 1–3",
+    "tierY4": "Tahun ke-4",
+    "tierY5": "Tahun ke-5",
+    "tierY6_plus": "Tahun ke-6+",
+    "lifetimeLabel": "Guna pengecualian sekali seumur hidup kediaman persendirian (Warganegara / PR)",
+    "resetBtn": "Tetap semula",
+    "resetDone": "Ditetapkan semula ke contoh lalai Malaysia.",
+    "undo": "Buat asal",
+    "heroStampLabel": "Jumlah Duti Setem Perlu Dibayar",
+    "heroRpgtLabel": "Anggaran CKHT (RPGT) Perlu Dibayar",
+    "heroSubStamp": "Kadar efektif {rate} · MOT {mot} + Pinjaman {loan}",
+    "heroSubExempt": "Pengecualian Pembeli Rumah Pertama 100% · Jimat {saved}",
+    "heroSubRpgt": "Kadar efektif {rate} atas keuntungan · Hasil bersih {proceeds}",
+    "heroSubRpgtLoss": "Tiada keuntungan bercukai · CKHT ialah RM 0.00",
+    "pillFirstHome": "Pengecualian Rumah Pertama ≤ RM500k",
+    "pillOver500k": "Melebihi Had RM500k · Kadar Standard",
+    "pillStandardMot": "Kadar Berperingkat MOT (1%–4%)",
+    "pillForeign8": "Belanjawan 2026 · 8% Rata Asing",
+    "pillForeign4": "Peraturan 2025 · 4% Rata Asing",
+    "pillRpgtZero": "0% Cukai · {tier}",
+    "pillRpgtRate": "{rate}% CKHT · {tier}",
+    "pillRpgtLifetime": "Pengecualian Seumur Hidup",
+    "shareBtn": "Kongsi",
+    "copySummary": "Salin",
+    "printBtn": "Cetak / A4",
+    "shareCopied": "Pautan kiraan berjaya disalin.",
+    "shareFailed": "Tidak dapat berkongsi atau menyalin pautan.",
+    "summaryCopied": "Pecahan cukai disalin.",
+    "copyFailed": "Tidak dapat menyalin pecahan.",
+    "bdHeadingStamp": "Pecahan Duti Setem MOT & Pinjaman",
+    "bdHeadingRpgt": "Pecahan Keuntungan Bercukai CKHT (RPGT)",
+    "bdColItem": "Komponen",
+    "bdColBasis": "Asas / Kadar",
+    "bdColAmount": "Amaun (RM)",
+    "bdTier1": "RM100,000 Pertama",
+    "bdTier2": "RM400,000 Berikutnya (RM100k–500k)",
+    "bdTier3": "RM500,000 Berikutnya (RM500k–1J)",
+    "bdTier4": "Baki (> RM1,000,000)",
+    "bdForeignMot": "Kadar Rata Kediaman Pembeli Asing",
+    "bdFirstHomeWaiver": "Pengecualian MOT Pembeli Rumah Pertama",
+    "bdLoanDuty": "Duti Setem Perjanjian Pinjaman",
+    "bdLoanWaiver": "Pengecualian Pinjaman Pembeli Pertama",
+    "bdTotalStamp": "Jumlah Duti Setem Perlu Dibayar",
+    "bdDispPrice": "Harga Pelupusan",
+    "bdAcqPrice": "Tolak: Harga Pemerolehan",
+    "bdAllowExp": "Tolak: Perbelanjaan Dibenarkan",
+    "bdGrossGain": "Keuntungan Bercukai Kasar",
+    "bdSch4": "Tolak: Pengecualian Jadual 4 (Maks RM10k / 10%)",
+    "bdLifetimeWaiver": "Tolak: Pengecualian Sekali Seumur Hidup",
+    "bdNetGain": "Keuntungan Bercukai Bersih",
+    "bdRpgtTax": "CKHT Perlu Dibayar",
+    "bdNetProceeds": "Hasil Bersih Selepas Belanja & CKHT",
+    "compareTitleStamp": "Hartanah sama ikut status pembeli (termasuk pinjaman)",
+    "compareTitleRpgt": "Pelupusan sama ikut kategori penjual",
+    "cmpCitizen": "Warganegara",
+    "cmpCitizen1st": "Rumah Pertama",
+    "cmpPr": "PR",
+    "cmpForeigner": "Asing",
+    "cmpCitizenPr": "Warganegara / PR",
+    "cmpCompanyMy": "Syarikat MY",
+    "disclaimerShort": "Anggaran tempatan sahaja — bukan nasihat undang-undang atau cukai rasmi. Berdasarkan Akta Setem 1949 & Akta CKHT 1976 (2025–2026) · LHDN (HASiL).",
+    "printDocTitle": "ANGGARAN CUKAI HARTANAH MALAYSIA",
+    "printDocSub": "Akta Setem 1949 (MOT) & Akta CKHT 1976 (RPGT) · Tahun Taksiran 2025–2026",
+    "rulesHeading": "Asas Perundangan Malaysia 2025–2026",
+    "rulesMotNote": "Duti Setem MOT (Akta Setem 1949): 1% bagi RM100k pertama, 2% (RM100k–500k), 3% (RM500k–1J), 4% melebihi RM1J. Warganegara pembeli rumah pertama ≤ RM500,000 dikecualikan 100% MOT & perjanjian pinjaman (SPA sehingga 31 Dis 2027). Belanjawan 2026 menetapkan kadar rata 8% untuk pembeli kediaman bukan warganegara mulai 1 Jan 2026 (sebelum ini 4%).",
+    "rulesRpgtNote": "CKHT / RPGT (Akta CKHT 1976, Taksir Sendiri mulai 1 Jan 2025): Warganegara & PR dikenakan 30% (Thn 1–3), 20% (Thn 4), 15% (Thn 5), 0% (Thn 6+). Syarikat tempatan 30%/20%/15%/10%. Bukan warganegara 30% (Thn 1–5) dan 10% (Thn 6+). Individu layak pengecualian Jadual 4 RM10,000 atau 10% keuntungan, mana lebih tinggi.",
+    "regionHeading": "Wilayah Berkenaan & Penafian",
+    "regionNotice": "Malaysia (MY) sahaja. Anggaran tempatan untuk rujukan perancangan — bukan nasihat undang-undang, pindah milik atau cukai rasmi. Sahkan taksiran rasmi dengan LHDN (HASiL, hasil.gov.my) dan Kementerian Kewangan Malaysia.",
+    "pastTitle": "Sejarah versi",
+    "pastCurrent": "Versi semasa",
+    "pastHint": "Buka versi tetap di tab baharu dengan tetapan berasingan, atau muat turun fail HTML. Aplikasi semasa kekal tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Muat turun",
+    "pastAll": "Papar semua versi",
+    "pastLoading": "Sedang memuat…",
+    "pastEmpty": "Tiada versi terdahulu tersedia.",
+    "pastUnavailable": "Sambung ke internet dan buka semula sejarah versi untuk mencuba lagi.",
+    "installApple": "Dalam Safari, ketik Kongsi → Tambah ke Skrin Utama → Tambah.",
+    "installAndroid": "Dalam Chrome, buka menu ⋮ dan pilih Pasang atau Tambah ke skrin utama. Ikut arahan.",
+    "download": "Muat turun HTML luar talian",
+    "browserUpdates": "Pelayar anda menyemak kemas kini setiap kali anda membuka halaman ini.",
+    "updates": "Untuk mengemas kini aplikasi dipasang ini, pilih “Semak kemas kini dan pasang”. Versi baharu akan digunakan pada bukaan seterusnya.",
+    "downloadHelp": "Simpan versi semasa sebagai fail HTML luar talian. Ini tidak mengemas kini aplikasi dipasang. Muat turun semula untuk versi baharu.",
+    "fixedVersion": "Fail HTML ini tidak mengemas kini sendiri walaupun dalam talian. Muat turun semula untuk versi baharu.",
+    "author": "TaiOne berbunyi seperti Taiwan. Jika alat kecil ini memudahkan hari anda, semoga ia membawa Taiwan lebih dekat di hati anda.",
+    "feedback": "Lapor isu / cadangan / permintaan",
+    "moreApps": "Lebih banyak aplikasi oleh TaiOne ↗",
+    "moreAppsAria": "Lebih banyak aplikasi oleh TaiOne (buka di tab baharu)",
+    "checkUpdate": "Semak kemas kini dan pasang",
+    "checking": "Menyemak…",
+    "latest": "Sudah menggunakan versi terkini.",
+    "updated": "Kemas kini disimpan. Ia akan digunakan pada bukaan seterusnya.",
+    "updateFailed": "Kemas kini gagal. Cuba lagi apabila dalam talian."
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { APP_LANGS, messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Malaysia MOT Stamp Duty (Stamp Act 1949, Schedule 1 Item 32(a), Budget 2025/2026)
+// & Real Property Gains Tax / CKHT (RPGT Act 1976, Self-Assessment System from 1 Jan 2025).
+// All monetary calculations run in integer sen (1 RM = 100 sen) for zero rounding drift.
+// All date calculations use Date.UTC() to avoid local timezone and DST off-by-one errors.
+
+const LAW_META = Object.freeze({
+  region: 'MY',
+  taxYear: '2025-2026',
+  effectiveFrom: '2026-01-01',
+  reviewDue: '2027-01-01',
+  authority: 'LHDN (HASiL) & Ministry of Finance Malaysia — Stamp Act 1949 / RPGT Act 1976',
+  officialUrl: 'https://www.hasil.gov.my/'
+});
+
+const MAX_RM = 100_000_000;
+const MAX_SEN = MAX_RM * 100;
+const FIRST_HOME_CAP_SEN = 500_000 * 100;
+const SCH4_MIN_EXEMPTION_SEN = 10_000 * 100;
+
+const MOT_TIERS = Object.freeze([
+  Object.freeze({ id: 't1', limitSen: 10_000_000, ratePct: 1 }), // First RM100k
+  Object.freeze({ id: 't2', limitSen: 40_000_000, ratePct: 2 }), // Next RM400k (100k-500k)
+  Object.freeze({ id: 't3', limitSen: 50_000_000, ratePct: 3 }), // Next RM500k (500k-1M)
+  Object.freeze({ id: 't4', limitSen: Infinity, ratePct: 4 })    // Above RM1M
+]);
+
+const RPGT_RATES = Object.freeze({
+  citizen_pr: Object.freeze({ y1_3: 30, y4: 20, y5: 15, y6_plus: 0 }),
+  company_my: Object.freeze({ y1_3: 30, y4: 20, y5: 15, y6_plus: 10 }),
+  foreigner: Object.freeze({ y1_3: 30, y4: 30, y5: 30, y6_plus: 10 })
+});
+
+function toSen(rm, fallbackRm = 0) {
+  const n = Number(rm);
+  if (!Number.isFinite(n)) return Math.round(fallbackRm * 100);
+  const sen = Math.round(n * 100);
+  return Math.min(MAX_SEN, Math.max(0, sen));
+}
+
+function fromSen(sen) {
+  return Math.round(Number(sen) || 0) / 100;
+}
+
+function clampRm(rm, fallbackRm = 0) {
+  return fromSen(toSen(rm, fallbackRm));
+}
+
+function parseIsoDateUtc(str) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || '').trim());
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const ms = Date.UTC(year, month - 1, day);
+  const dt = new Date(ms);
+  if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) {
+    return null;
+  }
+  return { year, month, day, ms };
+}
+
+function addYearsUtcMs(parsed, years) {
+  const targetYear = parsed.year + years;
+  const lastDayOfMonth = new Date(Date.UTC(targetYear, parsed.month, 0)).getUTCDate();
+  const clampedDay = Math.min(parsed.day, lastDayOfMonth);
+  return Date.UTC(targetYear, parsed.month - 1, clampedDay);
+}
+
+function isLawReviewDue(nowInput = new Date()) {
+  const due = parseIsoDateUtc(LAW_META.reviewDue);
+  if (!due) return false;
+  const dt = nowInput instanceof Date ? nowInput : new Date(nowInput);
+  if (Number.isNaN(dt.getTime())) return false;
+  const todayUtc = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
+  return todayUtc >= due.ms;
+}
+
+function computeHoldingFromDates(acqDateStr, dispDateStr) {
+  const acq = parseIsoDateUtc(acqDateStr);
+  const disp = parseIsoDateUtc(dispDateStr);
+  if (!acq || !disp) {
+    return { valid: false, invalidOrder: false, tier: 'y4', fullYears: 3, totalDays: 0 };
+  }
+  if (disp.ms < acq.ms) {
+    return { valid: false, invalidOrder: true, tier: 'y1_3', fullYears: 0, totalDays: 0 };
+  }
+  const totalDays = Math.round((disp.ms - acq.ms) / 86_400_000);
+  const y3 = addYearsUtcMs(acq, 3);
+  const y4 = addYearsUtcMs(acq, 4);
+  const y5 = addYearsUtcMs(acq, 5);
+  let tier = 'y6_plus';
+  if (disp.ms <= y3) tier = 'y1_3';
+  else if (disp.ms <= y4) tier = 'y4';
+  else if (disp.ms <= y5) tier = 'y5';
+
+  let fullYears = disp.year - acq.year;
+  const annivMs = addYearsUtcMs(acq, fullYears);
+  if (disp.ms < annivMs) fullYears = Math.max(0, fullYears - 1);
+
+  return { valid: true, invalidOrder: false, tier, fullYears, totalDays };
+}
+
+function computeTieredMotSen(priceSen) {
+  let remaining = Math.max(0, Math.round(priceSen));
+  const tiers = [];
+  let totalMotSen = 0;
+
+  for (const tier of MOT_TIERS) {
+    const portionSen = tier.limitSen === Infinity ? remaining : Math.min(remaining, tier.limitSen);
+    const dutySen = Math.round((portionSen * tier.ratePct) / 100);
+    tiers.push({
+      id: tier.id,
+      ratePct: tier.ratePct,
+      portionSen,
+      dutySen
+    });
+    totalMotSen += dutySen;
+    remaining -= portionSen;
+  }
+
+  return { tiers, totalMotSen };
+}
+
+function calculateStampDuty(input = {}) {
+  const priceSen = toSen(input.priceRm, 650_000);
+  const buyerType = ['citizen', 'pr', 'foreigner'].includes(input.buyerType) ? input.buyerType : 'citizen';
+  const regime = input.regime === '2025' ? '2025' : '2026';
+  const firstHome = Boolean(input.firstHome);
+  const includeLoan = input.includeLoan !== false;
+  const rawLoanSen = toSen(input.loanAmountRm, Math.round(fromSen(priceSen) * 0.9));
+  const loanSen = Math.min(priceSen, rawLoanSen);
+
+  const tiered = computeTieredMotSen(priceSen);
+  const foreignRatePct = regime === '2026' ? 8 : 4;
+  const foreignMotSen = Math.round((priceSen * foreignRatePct) / 100);
+  const baseLoanDutySen = includeLoan ? Math.round((loanSen * 5) / 1000) : 0;
+
+  const isFirstHomeEligible = buyerType === 'citizen' && firstHome && priceSen > 0 && priceSen <= FIRST_HOME_CAP_SEN;
+  const firstHomeOverCap = buyerType === 'citizen' && firstHome && priceSen > FIRST_HOME_CAP_SEN;
+
+  let motDutySen = 0;
+  let loanDutySen = 0;
+  let exemptionSavedSen = 0;
+  let effectiveRule = 'standard';
+
+  if (buyerType === 'foreigner') {
+    motDutySen = foreignMotSen;
+    loanDutySen = baseLoanDutySen;
+    effectiveRule = regime === '2026' ? 'foreign_8' : 'foreign_4';
+  } else if (isFirstHomeEligible) {
+    motDutySen = 0;
+    loanDutySen = 0;
+    exemptionSavedSen = tiered.totalMotSen + baseLoanDutySen;
+    effectiveRule = 'first_home_exempt';
+  } else {
+    motDutySen = tiered.totalMotSen;
+    loanDutySen = baseLoanDutySen;
+    effectiveRule = firstHomeOverCap ? 'over_500k_cap' : 'standard';
+  }
+
+  const totalDutySen = motDutySen + loanDutySen;
+  const effectiveRatePct = priceSen > 0 ? (totalDutySen / priceSen) * 100 : 0;
+
+  return {
+    priceSen,
+    loanSen,
+    buyerType,
+    regime,
+    firstHome,
+    includeLoan,
+    tiers: tiered.tiers,
+    standardMotSen: tiered.totalMotSen,
+    foreignMotSen,
+    foreignRatePct,
+    baseLoanDutySen,
+    motDutySen,
+    loanDutySen,
+    totalDutySen,
+    exemptionSavedSen,
+    isFirstHomeEligible,
+    firstHomeOverCap,
+    effectiveRule,
+    effectiveRatePct,
+    comparison: {
+      citizenStandardSen: tiered.totalMotSen + baseLoanDutySen,
+      citizenFirstHomeSen: priceSen > 0 && priceSen <= FIRST_HOME_CAP_SEN ? 0 : tiered.totalMotSen + baseLoanDutySen,
+      prSen: tiered.totalMotSen + baseLoanDutySen,
+      foreignerSen: foreignMotSen + baseLoanDutySen
+    }
+  };
+}
+
+function calculateRpgt(input = {}) {
+  const disposalSen = toSen(input.disposalPriceRm, 850_000);
+  const acquisitionSen = toSen(input.acquisitionPriceRm, 600_000);
+  const expensesSen = toSen(input.expensesRm, 35_000);
+  const sellerType = Object.hasOwn(RPGT_RATES, input.sellerType) ? input.sellerType : 'citizen_pr';
+  const holdingMode = input.holdingMode === 'dates' ? 'dates' : 'tier';
+  const acqDate = typeof input.acqDate === 'string' && parseIsoDateUtc(input.acqDate) ? input.acqDate : '2022-03-15';
+  const dispDate = typeof input.dispDate === 'string' && parseIsoDateUtc(input.dispDate) ? input.dispDate : '2026-06-20';
+  const validTiers = ['y1_3', 'y4', 'y5', 'y6_plus'];
+  const manualTier = validTiers.includes(input.holdingTier) ? input.holdingTier : 'y4';
+  const dateInfo = computeHoldingFromDates(acqDate, dispDate);
+  const activeTier = holdingMode === 'dates' && dateInfo.valid ? dateInfo.tier : manualTier;
+  const lifetimeExemption = Boolean(input.lifetimeExemption);
+
+  const grossGainSen = disposalSen - acquisitionSen - expensesSen;
+  const isGain = grossGainSen > 0;
+  const hasSch4Eligibility = isGain && sellerType !== 'company_my';
+  const sch4RawSen = hasSch4Eligibility
+    ? Math.max(SCH4_MIN_EXEMPTION_SEN, Math.round((grossGainSen * 10) / 100))
+    : 0;
+  const schedule4ExemptionSen = isGain ? Math.min(grossGainSen, sch4RawSen) : 0;
+  const afterSch4Sen = isGain ? grossGainSen - schedule4ExemptionSen : 0;
+  const isLifetimeApplied = isGain && sellerType === 'citizen_pr' && lifetimeExemption;
+  const netChargeableGainSen = isLifetimeApplied ? 0 : afterSch4Sen;
+
+  const ratePct = RPGT_RATES[sellerType][activeTier];
+  const rpgtPayableSen = isGain ? Math.round((netChargeableGainSen * ratePct) / 100) : 0;
+  const netProceedsSen = disposalSen - expensesSen - rpgtPayableSen;
+  const effectiveOnGainPct = grossGainSen > 0 ? (rpgtPayableSen / grossGainSen) * 100 : 0;
+
+  const compareFor = type => {
+    if (!isGain) return 0;
+    const r = RPGT_RATES[type][activeTier];
+    const sch4 = type === 'company_my'
+      ? 0
+      : Math.min(grossGainSen, Math.max(SCH4_MIN_EXEMPTION_SEN, Math.round((grossGainSen * 10) / 100)));
+    const netGain = grossGainSen - sch4;
+    return Math.round((netGain * r) / 100);
+  };
+
+  return {
+    disposalSen,
+    acquisitionSen,
+    expensesSen,
+    sellerType,
+    holdingMode,
+    acqDate,
+    dispDate,
+    dateInfo,
+    activeTier,
+    lifetimeExemption,
+    isLifetimeApplied,
+    grossGainSen,
+    isGain,
+    schedule4ExemptionSen,
+    afterSch4Sen,
+    netChargeableGainSen,
+    ratePct,
+    rpgtPayableSen,
+    netProceedsSen,
+    effectiveOnGainPct,
+    comparison: {
+      citizenPrSen: compareFor('citizen_pr'),
+      companyMySen: compareFor('company_my'),
+      foreignerSen: compareFor('foreigner')
+    }
+  };
+}
+
+function normalizeConfig(input = {}) {
+  const mode = input.mode === 'rpgt' ? 'rpgt' : 'stamp';
+  const priceRm = clampRm(input.priceRm, 650_000);
+  const buyerType = ['citizen', 'pr', 'foreigner'].includes(input.buyerType) ? input.buyerType : 'citizen';
+  const regime = input.regime === '2025' ? '2025' : '2026';
+  const firstHome = Boolean(input.firstHome);
+  const includeLoan = input.includeLoan !== false;
+  const loanAmountRm = Math.min(priceRm, clampRm(input.loanAmountRm, Math.round(priceRm * 0.9)));
+
+  const disposalPriceRm = clampRm(input.disposalPriceRm, 850_000);
+  const acquisitionPriceRm = clampRm(input.acquisitionPriceRm, 600_000);
+  const expensesRm = clampRm(input.expensesRm, 35_000);
+  const sellerType = Object.hasOwn(RPGT_RATES, input.sellerType) ? input.sellerType : 'citizen_pr';
+  const holdingMode = input.holdingMode === 'dates' ? 'dates' : 'tier';
+  const acqDate = typeof input.acqDate === 'string' && parseIsoDateUtc(input.acqDate) ? input.acqDate : '2022-03-15';
+  const dispDate = typeof input.dispDate === 'string' && parseIsoDateUtc(input.dispDate) ? input.dispDate : '2026-06-20';
+  const holdingTier = ['y1_3', 'y4', 'y5', 'y6_plus'].includes(input.holdingTier) ? input.holdingTier : 'y4';
+  const lifetimeExemption = Boolean(input.lifetimeExemption);
+
+  return {
+    schemaVersion: 1,
+    mode,
+    priceRm,
+    buyerType,
+    regime,
+    firstHome,
+    includeLoan,
+    loanAmountRm,
+    disposalPriceRm,
+    acquisitionPriceRm,
+    expensesRm,
+    sellerType,
+    holdingMode,
+    acqDate,
+    dispDate,
+    holdingTier,
+    lifetimeExemption
+  };
+}
+
+function evaluateCalculation(input = {}) {
+  const config = normalizeConfig(input);
+  const stamp = calculateStampDuty(config);
+  const rpgt = calculateRpgt(config);
+  return { config, stamp, rpgt };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    LAW_META,
+    MAX_RM,
+    MAX_SEN,
+    FIRST_HOME_CAP_SEN,
+    MOT_TIERS,
+    RPGT_RATES,
+    toSen,
+    fromSen,
+    clampRm,
+    parseIsoDateUtc,
+    addYearsUtcMs,
+    isLawReviewDue,
+    computeHoldingFromDates,
+    calculateStampDuty,
+    calculateRpgt,
+    normalizeConfig,
+    evaluateCalculation
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'my-stamp-rpgt.language';
+const stateKey = 'my-stamp-rpgt.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  mode: 'stamp',
+  priceRm: 650000,
+  buyerType: 'citizen',
+  regime: '2026',
+  firstHome: false,
+  includeLoan: true,
+  loanAmountRm: 585000,
+  disposalPriceRm: 850000,
+  acquisitionPriceRm: 600000,
+  expensesRm: 35000,
+  sellerType: 'citizen_pr',
+  holdingMode: 'tier',
+  acqDate: '2022-03-15',
+  dispDate: '2026-06-20',
+  holdingTier: 'y4',
+  lifetimeExemption: false
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+let activeMobileTab = 'inputs';
+let loanAutoLinked = true;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 2400;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function encodeFragment(cfg) {
+  const payload = {
+    m: cfg.mode,
+    p: cfg.priceRm,
+    b: cfg.buyerType,
+    r: cfg.regime,
+    fh: cfg.firstHome ? 1 : 0,
+    il: cfg.includeLoan ? 1 : 0,
+    la: cfg.loanAmountRm,
+    dp: cfg.disposalPriceRm,
+    ap: cfg.acquisitionPriceRm,
+    ex: cfg.expensesRm,
+    st: cfg.sellerType,
+    hm: cfg.holdingMode,
+    ad: cfg.acqDate,
+    dd: cfg.dispDate,
+    ht: cfg.holdingTier,
+    le: cfg.lifetimeExemption ? 1 : 0
+  };
+  return '#s=' + encodeURIComponent(JSON.stringify(payload));
+}
+
+function decodeFragment(hashStr) {
+  if (!hashStr || !hashStr.startsWith('#s=')) return null;
+  try {
+    const raw = decodeURIComponent(hashStr.slice(3));
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== 'object') return null;
+    return normalizeConfig({
+      mode: d.m,
+      priceRm: d.p,
+      buyerType: d.b,
+      regime: d.r,
+      firstHome: Boolean(d.fh),
+      includeLoan: Boolean(d.il),
+      loanAmountRm: d.la,
+      disposalPriceRm: d.dp,
+      acquisitionPriceRm: d.ap,
+      expensesRm: d.ex,
+      sellerType: d.st,
+      holdingMode: d.hm,
+      acqDate: d.ad,
+      dispDate: d.dd,
+      holdingTier: d.ht,
+      lifetimeExemption: Boolean(d.le)
+    });
+  } catch {
+    return null;
+  }
+}
+
+function loadState() {
+  const fromHash = decodeFragment(typeof location !== 'undefined' ? location.hash : '');
+  if (fromHash) return fromHash;
+  try {
+    const raw = localStorage.getItem('archive:my-stamp-rpgt:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:my-stamp-rpgt:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore private mode or storage quota failures cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:my-stamp-rpgt:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatRm(sen, signed = false) {
+  const val = sen / 100;
+  const absFormatted = Math.abs(val).toLocaleString('en-MY', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  if (val < 0) return '−RM ' + absFormatted;
+  if (signed && val > 0) return '+RM ' + absFormatted;
+  return 'RM ' + absFormatted;
+}
+
+function formatPct(pct) {
+  return Number(pct).toFixed(2) + '%';
+}
+
+function tierLabel(tier, t) {
+  if (tier === 'y1_3') return t.tierY1_3;
+  if (tier === 'y4') return t.tierY4;
+  if (tier === 'y5') return t.tierY5;
+  return t.tierY6_plus;
+}
+
+function setMobileTab(tab) {
+  activeMobileTab = tab === 'results' ? 'results' : 'inputs';
+  const isResults = activeMobileTab === 'results';
+  el('tabInputs').setAttribute('aria-selected', String(!isResults));
+  el('tabResults').setAttribute('aria-selected', String(isResults));
+  el('panelInputs').classList.toggle('is-active', !isResults);
+  el('panelResults').classList.toggle('is-active', isResults);
+  el('mobileLiveBar').hidden = isResults;
+}
+
+function syncInputsFromState() {
+  el('propPrice').value = state.priceRm;
+  el('loanAmount').value = state.loanAmountRm;
+  el('firstHomeToggle').checked = state.firstHome;
+  el('loanToggle').checked = state.includeLoan;
+  el('dispPrice').value = state.disposalPriceRm;
+  el('acqPrice').value = state.acquisitionPriceRm;
+  el('expAmount').value = state.expensesRm;
+  el('acqDate').value = state.acqDate;
+  el('dispDate').value = state.dispDate;
+  el('lifetimeToggle').checked = state.lifetimeExemption;
+}
+
+function renderBreakdownRow(label, basis, amountText, cls = '') {
+  const tr = document.createElement('tr');
+  if (cls) tr.className = cls;
+  const td1 = document.createElement('td');
+  td1.textContent = label;
+  const td2 = document.createElement('td');
+  td2.textContent = basis;
+  const td3 = document.createElement('td');
+  td3.className = 'num';
+  td3.dir = 'ltr';
+  td3.textContent = amountText;
+  tr.append(td1, td2, td3);
+  return tr;
+}
+
+function renderCompareCell(label, amountSen, active) {
+  const div = document.createElement('div');
+  div.className = 'cmp-cell' + (active ? ' is-active' : '');
+  const span = document.createElement('span');
+  span.textContent = label;
+  const strong = document.createElement('strong');
+  strong.dir = 'ltr';
+  strong.textContent = formatRm(amountSen);
+  div.append(span, strong);
+  return div;
+}
+
+function render() {
+  const t = messages[currentLang()];
+  const evalRes = evaluateCalculation(state);
+  state = evalRes.config;
+
+  // Cross-year reviewDue warning check (R130)
+  const reviewDueExceeded = isLawReviewDue(new Date());
+  const warnBox = el('lawReviewWarn');
+  warnBox.hidden = !reviewDueExceeded;
+  if (reviewDueExceeded) {
+    el('lawReviewWarnText').textContent = t.lawReviewWarn.replaceAll('{due}', LAW_META.reviewDue);
+  }
+
+  // Mode toggle
+  const isRpgt = state.mode === 'rpgt';
+  el('modeStamp').setAttribute('aria-pressed', String(!isRpgt));
+  el('modeRpgt').setAttribute('aria-pressed', String(isRpgt));
+  el('stampPresets').hidden = isRpgt;
+  el('rpgtPresets').hidden = !isRpgt;
+  el('stampFields').hidden = isRpgt;
+  el('rpgtFields').hidden = !isRpgt;
+
+  // Stamp controls visibility & state
+  for (const btn of document.querySelectorAll('[data-buyer]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.buyer === state.buyerType));
+  }
+  for (const btn of document.querySelectorAll('[data-regime]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.regime === state.regime));
+  }
+  el('regimeRow').hidden = state.buyerType !== 'foreigner';
+  el('firstHomeWrap').hidden = state.buyerType !== 'citizen';
+  el('loanRow').hidden = !state.includeLoan;
+
+  // RPGT controls visibility & state
+  for (const btn of document.querySelectorAll('[data-seller]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.seller === state.sellerType));
+  }
+  const byDates = state.holdingMode === 'dates';
+  el('holdModeTier').setAttribute('aria-pressed', String(!byDates));
+  el('holdModeDates').setAttribute('aria-pressed', String(byDates));
+  el('tierBtns').hidden = byDates;
+  el('dateInputs').hidden = !byDates;
+  el('lifetimeWrap').hidden = state.sellerType !== 'citizen_pr';
+
+  for (const btn of document.querySelectorAll('[data-tier]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.tier === evalRes.rpgt.activeTier));
+  }
+
+  const dateSummaryEl = el('dateSummary');
+  if (isRpgt && byDates) {
+    const di = evalRes.rpgt.dateInfo;
+    dateSummaryEl.hidden = false;
+    if (di.invalidOrder) {
+      dateSummaryEl.classList.add('is-error');
+      dateSummaryEl.textContent = t.dateOrderError;
+    } else {
+      dateSummaryEl.classList.remove('is-error');
+      dateSummaryEl.textContent = t.dateSummary
+        .replaceAll('{years}', String(di.fullYears))
+        .replaceAll('{days}', String(di.totalDays))
+        .replaceAll('{tier}', tierLabel(di.tier, t));
+    }
+  } else {
+    dateSummaryEl.hidden = true;
+  }
+
+  const bdBody = el('bdBody');
+  const compareGrid = el('compareGrid');
+  bdBody.replaceChildren();
+  compareGrid.replaceChildren();
+
+  const statusPill = el('statusPill');
+  const mobilePill = el('mobileStatusPill');
+
+  if (!isRpgt) {
+    const s = evalRes.stamp;
+    el('firstHomeHint').hidden = !s.firstHomeOverCap;
+    el('heroLabel').textContent = t.heroStampLabel;
+    el('heroOutput').textContent = formatRm(s.totalDutySen);
+    el('mobileHeroOutput').textContent = formatRm(s.totalDutySen);
+
+    let pillText = t.pillStandardMot;
+    let isWarn = false;
+    if (s.effectiveRule === 'first_home_exempt') pillText = t.pillFirstHome;
+    else if (s.effectiveRule === 'over_500k_cap') { pillText = t.pillOver500k; isWarn = true; }
+    else if (s.effectiveRule === 'foreign_8') { pillText = t.pillForeign8; isWarn = true; }
+    else if (s.effectiveRule === 'foreign_4') { pillText = t.pillForeign4; isWarn = true; }
+
+    statusPill.textContent = pillText;
+    statusPill.classList.toggle('is-warn', isWarn);
+    mobilePill.textContent = pillText;
+
+    el('heroSub').textContent = s.isFirstHomeEligible
+      ? t.heroSubExempt.replaceAll('{saved}', formatRm(s.exemptionSavedSen))
+      : t.heroSubStamp
+          .replaceAll('{rate}', formatPct(s.effectiveRatePct))
+          .replaceAll('{mot}', formatRm(s.motDutySen))
+          .replaceAll('{loan}', formatRm(s.loanDutySen));
+
+    el('bdHeading').textContent = t.bdHeadingStamp;
+    if (s.buyerType === 'foreigner') {
+      bdBody.append(renderBreakdownRow(
+        t.bdForeignMot,
+        `${s.foreignRatePct}% × ${formatRm(s.priceSen)}`,
+        formatRm(s.foreignMotSen)
+      ));
+    } else {
+      const tierNames = [t.bdTier1, t.bdTier2, t.bdTier3, t.bdTier4];
+      s.tiers.forEach((tier, idx) => {
+        if (tier.portionSen > 0 || idx === 0) {
+          bdBody.append(renderBreakdownRow(
+            tierNames[idx],
+            `${tier.ratePct}% × ${formatRm(tier.portionSen)}`,
+            formatRm(tier.dutySen)
+          ));
+        }
+      });
+      if (s.isFirstHomeEligible) {
+        bdBody.append(renderBreakdownRow(
+          t.bdFirstHomeWaiver,
+          '≤ RM500k · 100%',
+          '−' + formatRm(s.standardMotSen),
+          'is-exempt'
+        ));
+      }
+    }
+
+    if (s.includeLoan) {
+      bdBody.append(renderBreakdownRow(
+        t.bdLoanDuty,
+        `0.5% × ${formatRm(s.loanSen)}`,
+        formatRm(s.baseLoanDutySen)
+      ));
+      if (s.isFirstHomeEligible && s.baseLoanDutySen > 0) {
+        bdBody.append(renderBreakdownRow(
+          t.bdLoanWaiver,
+          '≤ RM500k · 100%',
+          '−' + formatRm(s.baseLoanDutySen),
+          'is-exempt'
+        ));
+      }
+    }
+
+    bdBody.append(renderBreakdownRow(
+      t.bdTotalStamp,
+      formatPct(s.effectiveRatePct),
+      formatRm(s.totalDutySen),
+      'is-total'
+    ));
+
+    el('compareHeading').textContent = t.compareTitleStamp;
+    if (s.priceSen <= FIRST_HOME_CAP_SEN) {
+      compareGrid.append(
+        renderCompareCell(t.cmpCitizen1st, s.comparison.citizenFirstHomeSen, s.isFirstHomeEligible),
+        renderCompareCell(t.cmpCitizen, s.comparison.citizenStandardSen, s.buyerType !== 'foreigner' && !s.isFirstHomeEligible),
+        renderCompareCell(t.cmpForeigner, s.comparison.foreignerSen, s.buyerType === 'foreigner')
+      );
+    } else {
+      compareGrid.append(
+        renderCompareCell(t.cmpCitizen, s.comparison.citizenStandardSen, s.buyerType === 'citizen'),
+        renderCompareCell(t.cmpPr, s.comparison.prSen, s.buyerType === 'pr'),
+        renderCompareCell(t.cmpForeigner, s.comparison.foreignerSen, s.buyerType === 'foreigner')
+      );
+    }
+  } else {
+    const r = evalRes.rpgt;
+    el('heroLabel').textContent = t.heroRpgtLabel;
+    el('heroOutput').textContent = formatRm(r.rpgtPayableSen);
+    el('mobileHeroOutput').textContent = formatRm(r.rpgtPayableSen);
+
+    const activeTierName = tierLabel(r.activeTier, t);
+    let pillText = r.ratePct === 0
+      ? t.pillRpgtZero.replaceAll('{tier}', activeTierName)
+      : t.pillRpgtRate.replaceAll('{rate}', String(r.ratePct)).replaceAll('{tier}', activeTierName);
+    if (r.isLifetimeApplied) pillText = t.pillRpgtLifetime;
+
+    statusPill.textContent = pillText;
+    statusPill.classList.toggle('is-warn', r.ratePct >= 20 && !r.isLifetimeApplied && r.isGain);
+    mobilePill.textContent = pillText;
+
+    el('heroSub').textContent = r.isGain
+      ? t.heroSubRpgt
+          .replaceAll('{rate}', formatPct(r.effectiveOnGainPct))
+          .replaceAll('{proceeds}', formatRm(r.netProceedsSen))
+      : t.heroSubRpgtLoss;
+
+    el('bdHeading').textContent = t.bdHeadingRpgt;
+    bdBody.append(
+      renderBreakdownRow(t.bdDispPrice, 'SPA', formatRm(r.disposalSen)),
+      renderBreakdownRow(t.bdAcqPrice, 'SPA', '−' + formatRm(r.acquisitionSen)),
+      renderBreakdownRow(t.bdAllowExp, 'Receipts', '−' + formatRm(r.expensesSen)),
+      renderBreakdownRow(t.bdGrossGain, 'Net profit', formatRm(r.grossGainSen, true))
+    );
+
+    if (r.isGain) {
+      if (r.schedule4ExemptionSen > 0) {
+        bdBody.append(renderBreakdownRow(
+          t.bdSch4,
+          'Sch. 4',
+          '−' + formatRm(r.schedule4ExemptionSen),
+          'is-exempt'
+        ));
+      }
+      if (r.isLifetimeApplied) {
+        bdBody.append(renderBreakdownRow(
+          t.bdLifetimeWaiver,
+          '100%',
+          '−' + formatRm(r.afterSch4Sen),
+          'is-exempt'
+        ));
+      }
+      bdBody.append(renderBreakdownRow(
+        t.bdNetGain,
+        `${r.ratePct}%`,
+        formatRm(r.netChargeableGainSen)
+      ));
+    }
+
+    bdBody.append(
+      renderBreakdownRow(t.bdRpgtTax, `${r.ratePct}%`, formatRm(r.rpgtPayableSen), 'is-total'),
+      renderBreakdownRow(t.bdNetProceeds, 'Net', formatRm(r.netProceedsSen))
+    );
+
+    el('compareHeading').textContent = t.compareTitleRpgt;
+    compareGrid.append(
+      renderCompareCell(t.cmpCitizenPr, r.comparison.citizenPrSen, r.sellerType === 'citizen_pr'),
+      renderCompareCell(t.cmpCompanyMy, r.comparison.companyMySen, r.sellerType === 'company_my'),
+      renderCompareCell(t.cmpForeigner, r.comparison.foreignerSen, r.sellerType === 'foreigner')
+    );
+  }
+}
+
+function buildTextSummary() {
+  const t = messages[currentLang()];
+  const evalRes = evaluateCalculation(state);
+  if (state.mode === 'stamp') {
+    const s = evalRes.stamp;
+    return [
+      `${t.appTitle} (${LAW_META.taxYear})`,
+      `${t.propPriceLabel}: ${formatRm(s.priceSen)}`,
+      `${t.bdTotalStamp}: ${formatRm(s.totalDutySen)} (${formatPct(s.effectiveRatePct)})`,
+      `MOT: ${formatRm(s.motDutySen)} · Loan: ${formatRm(s.loanDutySen)}`,
+      t.disclaimerShort
+    ].join('\n');
+  }
+  const r = evalRes.rpgt;
+  return [
+    `${t.appTitle} · RPGT (${LAW_META.taxYear})`,
+    `${t.bdDispPrice}: ${formatRm(r.disposalSen)} | ${t.bdGrossGain}: ${formatRm(r.grossGainSen)}`,
+    `${t.bdRpgtTax} (${r.ratePct}%): ${formatRm(r.rpgtPayableSen)}`,
+    `${t.bdNetProceeds}: ${formatRm(r.netProceedsSen)}`,
+    t.disclaimerShort
+  ].join('\n');
+}
+
+async function copyTextWithFallback(text, okMsg, failMsg) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(okMsg);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? okMsg : failMsg);
+  } catch {
+    showToast(failMsg);
+  }
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'my-stamp-rpgt', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+function updateState(patch) {
+  state = normalizeConfig({ ...state, ...patch });
+  saveState();
+  render();
+}
+
+// Event bindings
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:my-stamp-rpgt:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:my-stamp-rpgt:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+el('tabInputs').onclick = () => setMobileTab('inputs');
+el('tabResults').onclick = () => setMobileTab('results');
+
+el('modeStamp').onclick = () => updateState({ mode: 'stamp' });
+el('modeRpgt').onclick = () => updateState({ mode: 'rpgt' });
+
+for (const btn of document.querySelectorAll('[data-preset-stamp]')) {
+  btn.onclick = () => {
+    const kind = btn.dataset.presetStamp;
+    loanAutoLinked = true;
+    if (kind === 'first_home') {
+      updateState({ mode: 'stamp', priceRm: 450000, buyerType: 'citizen', firstHome: true, includeLoan: true, loanAmountRm: 405000 });
+    } else if (kind === 'upgrade') {
+      updateState({ mode: 'stamp', priceRm: 650000, buyerType: 'citizen', firstHome: false, includeLoan: true, loanAmountRm: 585000 });
+    } else {
+      updateState({ mode: 'stamp', priceRm: 1200000, buyerType: 'foreigner', regime: '2026', firstHome: false, includeLoan: true, loanAmountRm: 960000 });
+    }
+    syncInputsFromState();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-preset-rpgt]')) {
+  btn.onclick = () => {
+    const kind = btn.dataset.presetRpgt;
+    if (kind === 'y2') {
+      updateState({ mode: 'rpgt', disposalPriceRm: 780000, acquisitionPriceRm: 620000, expensesRm: 30000, sellerType: 'citizen_pr', holdingMode: 'tier', holdingTier: 'y1_3', lifetimeExemption: false });
+    } else if (kind === 'y4') {
+      updateState({ mode: 'rpgt', disposalPriceRm: 850000, acquisitionPriceRm: 600000, expensesRm: 35000, sellerType: 'citizen_pr', holdingMode: 'tier', holdingTier: 'y4', lifetimeExemption: false });
+    } else {
+      updateState({ mode: 'rpgt', disposalPriceRm: 950000, acquisitionPriceRm: 550000, expensesRm: 40000, sellerType: 'citizen_pr', holdingMode: 'tier', holdingTier: 'y6_plus', lifetimeExemption: false });
+    }
+    syncInputsFromState();
+  };
+}
+
+el('propPrice').oninput = () => {
+  const priceRm = clampRm(el('propPrice').value, 0);
+  const patch = { priceRm };
+  if (loanAutoLinked) {
+    const loanAmountRm = Math.round(priceRm * 0.9);
+    patch.loanAmountRm = loanAmountRm;
+    el('loanAmount').value = loanAmountRm;
+  }
+  updateState(patch);
+};
+
+el('loanAmount').oninput = () => {
+  loanAutoLinked = false;
+  updateState({ loanAmountRm: el('loanAmount').value });
+};
+
+el('loanLtv90').onclick = () => {
+  loanAutoLinked = true;
+  const loanAmountRm = Math.round(state.priceRm * 0.9);
+  el('loanAmount').value = loanAmountRm;
+  updateState({ includeLoan: true, loanAmountRm });
+  el('loanToggle').checked = true;
+};
+
+for (const btn of document.querySelectorAll('[data-buyer]')) {
+  btn.onclick = () => updateState({ buyerType: btn.dataset.buyer });
+}
+for (const btn of document.querySelectorAll('[data-regime]')) {
+  btn.onclick = () => updateState({ regime: btn.dataset.regime });
+}
+
+el('firstHomeToggle').onchange = () => updateState({ firstHome: el('firstHomeToggle').checked });
+el('loanToggle').onchange = () => updateState({ includeLoan: el('loanToggle').checked });
+
+el('dispPrice').oninput = () => updateState({ disposalPriceRm: el('dispPrice').value });
+el('acqPrice').oninput = () => updateState({ acquisitionPriceRm: el('acqPrice').value });
+el('expAmount').oninput = () => updateState({ expensesRm: el('expAmount').value });
+
+for (const btn of document.querySelectorAll('[data-seller]')) {
+  btn.onclick = () => updateState({ sellerType: btn.dataset.seller });
+}
+
+el('holdModeTier').onclick = () => updateState({ holdingMode: 'tier' });
+el('holdModeDates').onclick = () => updateState({ holdingMode: 'dates' });
+
+for (const btn of document.querySelectorAll('[data-tier]')) {
+  btn.onclick = () => updateState({ holdingMode: 'tier', holdingTier: btn.dataset.tier });
+}
+
+el('acqDate').onchange = () => updateState({ holdingMode: 'dates', acqDate: el('acqDate').value });
+el('dispDate').onchange = () => updateState({ holdingMode: 'dates', dispDate: el('dispDate').value });
+el('lifetimeToggle').onchange = () => updateState({ lifetimeExemption: el('lifetimeToggle').checked });
+
+el('resetBtn').onclick = () => {
+  const t = messages[currentLang()];
+  lastUndoSnapshot = { ...state };
+  loanAutoLinked = true;
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  syncInputsFromState();
+  render();
+  showToast(t.resetDone, { canUndo: true, durationMs: 3800 });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  syncInputsFromState();
+  render();
+  toast.classList.remove('show');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+el('shareBtn').onclick = async () => {
+  const t = messages[currentLang()];
+  const frag = encodeFragment(state);
+  const baseUrl = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+  const shareUrl = baseUrl ? baseUrl + frag : '';
+  const summaryLine = buildTextSummary().split('\n').slice(0, 3).join(' · ');
+  const copyPayload = shareUrl ? `${summaryLine}\n${shareUrl}` : buildTextSummary();
+
+  if (typeof navigator.share === 'function' && shareUrl) {
+    try {
+      await navigator.share({ title: document.title, text: summaryLine, url: shareUrl });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  await copyTextWithFallback(copyPayload, t.shareCopied, t.shareFailed);
+};
+
+el('copySummaryBtn').onclick = () => {
+  const t = messages[currentLang()];
+  copyTextWithFallback(buildTextSummary(), t.summaryCopied, t.copyFailed);
+};
+
+el('printBtn').onclick = () => window.print();
+
+setMobileTab(activeMobileTab);
+syncInputsFromState();
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'my-stamp-rpgt-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
