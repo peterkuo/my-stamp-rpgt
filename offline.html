@@ -1166,10 +1166,11 @@ footer { border-top: 1px solid var(--line); margin-top: 1.1rem; padding-top: 0.9
     <p data-text="fixedVersion"></p>
 
     <footer>
+      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=my-stamp-rpgt&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=my-stamp-rpgt&amp;v=v003&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
 Copyright (c) 2026 TaiOne
@@ -1200,7 +1201,7 @@ SOFTWARE.</pre></details>
     <button id="undoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -1354,7 +1355,8 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "shareApp": "Share this app"
   },
   "ms": {
     "name": "Bahasa Melayu",
@@ -1500,7 +1502,8 @@ const messages = {
     "checking": "Menyemak…",
     "latest": "Sudah menggunakan versi terkini.",
     "updated": "Kemas kini disimpan. Ia akan digunakan pada bukaan seterusnya.",
-    "updateFailed": "Kemas kini gagal. Cuba lagi apabila dalam talian."
+    "updateFailed": "Kemas kini gagal. Cuba lagi apabila dalam talian.",
+    "shareApp": "Kongsi aplikasi ini"
   }
 };
 
@@ -10157,6 +10160,20 @@ el('printBtn').onclick = () => {
 setMobileTab(activeMobileTab);
 syncInputsFromState();
 translate();
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
+})();
 </script>
 </body>
 </html>

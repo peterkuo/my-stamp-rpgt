@@ -149,7 +149,8 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "shareApp": "Share this app"
   },
   "ms": {
     "name": "Bahasa Melayu",
@@ -295,7 +296,8 @@ const messages = {
     "checking": "Menyemak…",
     "latest": "Sudah menggunakan versi terkini.",
     "updated": "Kemas kini disimpan. Ia akan digunakan pada bukaan seterusnya.",
-    "updateFailed": "Kemas kini gagal. Cuba lagi apabila dalam talian."
+    "updateFailed": "Kemas kini gagal. Cuba lagi apabila dalam talian.",
+    "shareApp": "Kongsi aplikasi ini"
   }
 };
 
